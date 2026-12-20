@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Pide a los buscadores (Google, Bing…) que no muestren la app en sus resultados -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vacaciones">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Control de Vacaciones</title>
+<style>
+  /* ============ Base ============ */
+  :root{
+    --accent:#0f766e;
+    --bg:#f4f6f8; --card:#fff; --text:#1d2530; --muted:#6b7684; --line:#e3e7ec;
+    --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --info:#1d4ed8;
+    --radius:14px;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0f1318; --card:#181e26; --text:#e8edf2; --muted:#93a0ae; --line:#2a333e; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  button,input,select,textarea{font:inherit;color:inherit}
+  header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;
+    padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  header h1{font-size:18px;margin:0;font-weight:650}
+  header .chip{font-size:13px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:99px;white-space:nowrap}
+  main{max-width:720px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))}
+  h2{font-size:17px;margin:22px 4px 10px}
+  h3{font-size:15px;margin:0 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .row{display:flex;gap:10px;align-items:center}
+  .row.between{justify-content:space-between}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stack>*+*{margin-top:12px}
+
+  /* ============ Formularios ============ */
+  label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);
+    min-height:44px;-webkit-appearance:none;appearance:none}
+  input[type=date]{display:block}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+  .check{display:flex;align-items:center;gap:8px;min-height:40px}
+  .check input{width:20px;height:20px;accent-color:var(--accent)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;
+    padding:11px 16px;min-height:44px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+  .btn.block{width:100%}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+  .btn.danger{background:var(--bad)}
+  .btn.sm{min-height:36px;padding:7px 12px;font-size:14px}
+  .btn:disabled{opacity:.45}
+
+  /* ============ Inicio ============ */
+  .hero{background:var(--accent);color:#fff;border:0;text-align:center;padding:22px 16px}
+  .hero .big{font-size:56px;font-weight:750;line-height:1}
+  .hero .lbl{opacity:.9;margin-top:4px}
+  .hero .stats{display:flex;justify-content:center;gap:24px;margin-top:14px;font-size:14px}
+  .hero .stats b{display:block;font-size:20px}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+  .bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .bar.time>i{background:var(--ok)}
+  .bar.time.warn>i{background:var(--warn)}
+  .bar.time.bad>i{background:var(--bad)}
+  .badge{display:inline-block;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .b-ok{background:#dcfce7;color:#166534} .b-warn{background:#fef3c7;color:#92400e}
+  .b-bad{background:#fee2e2;color:#991b1b} .b-info{background:#dbeafe;color:#1e40af}
+  .b-mute{background:var(--line);color:var(--muted)}
+  .countdown{font-weight:650}
+  .countdown.ok{color:var(--ok)} .countdown.warn{color:var(--warn)} .countdown.bad{color:var(--bad)}
+  .alert{border-left:5px solid var(--warn)}
+  .alert.bad{border-left-color:var(--bad)}
+
+  /* ============ Historial ============ */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
+  .chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;white-space:nowrap;min-height:36px}
+  .chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .req .num{font-weight:700}
+  .req .days{font-size:22px;font-weight:750}
+  .req .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .log{font-size:12px;color:var(--muted);margin-top:8px}
+
+  /* ============ Navegación ============ */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);
+    display:flex;padding-bottom:var(--safe-b)}
+  nav button{flex:1;border:0;background:none;padding:9px 4px 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+  nav button svg{width:24px;height:24px}
+  nav button.on{color:var(--accent);font-weight:650}
+
+  /* ============ Modal / toast ============ */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + var(--safe-b));max-height:90vh;overflow:auto}
+  @media (min-width:600px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
+  #toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:#222;color:#fff;
+    padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
+  #toast.show{opacity:1}
+  ul.notes{margin:4px 0 0;padding-left:20px}
+  .list-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .list-line:first-child{border-top:0}
+  .wd{display:flex;gap:6px;flex-wrap:wrap}
+  .wd label{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:center}
+
+  /* ============ Reporte para imprimir / PDF ============ */
+  #print{display:none}
+  @media print{
+    header,main,nav,#toast,.sheet-bg{display:none!important}
+    #print{display:block;color:#000;font-size:12px}
+    #print h1{font-size:18px;margin:0 0 4px}
+    #print table{width:100%;border-collapse:collapse;margin-top:10px}
+    #print th,#print td{border:1px solid #999;padding:5px 6px;text-align:left}
+    #print th{background:#eee}
+    #print .foot{margin-top:18px;font-size:10px;color:#555}
+    @page{margin:14mm}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Control de Vacaciones</h1>
+  <span class="chip" id="userChip" hidden></span>
+</header>
+<main id="view"></main>
+<nav id="nav" hidden></nav>
+<div id="print"></div>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script src="pdf-form.js"></script>
+<script>
+/* =====================================================================
+   Control de Vacaciones / Vacation Tracker
+   Sitio estático (GitHub Pages). Los datos viven solo en el dispositivo
+   (localStorage) y se pueden respaldar/abrir como archivo .json.
+   ===================================================================== */
+
+const APP_VERSION = '1.3.0';
+const RELEASES = [
+  { v: '1.3.0', date: '2026-12-20',
+    es: ['La app ya no aparece en buscadores como Google o Bing (noindex).'],
+    en: ['The app no longer appears in search engines such as Google or Bing (noindex).'] },
+  { v: '1.2.0', date: '2026-12-20',
+    es: ['Mejora del modo sin conexión: ya no guarda redirecciones ni páginas de inicio de sesión.',
+         'Preparada para mudarse a un hospedaje privado en el futuro.'],
+    en: ['Improved offline mode: redirects and sign-in pages are no longer cached.',
+         'Prepared for a future move to private hosting.'] },
+  { v: '1.1.0', date: '2026-12-19',
+    es: ['Formato PDF "M2 VL 002 Solicitud de Vacaciones" por solicitud, con vista previa y botón para compartir.',
+         'Campos de firma digital para Empleado, Jefe directo y Recursos Humanos.',
+         'Nuevos datos de perfil: departamento, jefe directo, puesto, fecha de ingreso y logo.',
+         'La antigüedad se calcula con la fecha de ingreso.',
+         'Fecha de regreso a labores calculada automáticamente (editable).'],
+    en: ['PDF form "M2 VL 002 Vacation Request" per request, with preview and share button.',
+         'Digital signature fields for Employee, Direct manager and HR.',
+         'New profile data: department, direct manager, position, hire date and logo.',
+         'Seniority is calculated from the hire date.',
+         'Back-to-work date calculated automatically (editable).'] },
+  { v: '1.0.0', date: '2026-12-19',
+    es: ['Versión inicial.',
+         'Configuración inicial con días por contrato y fecha de vencimiento.',
+         'Solicitudes con cálculo automático de días laborables y descuento del saldo.',
+         'Cuenta regresiva de validez de los días por periodo.',
+         'Historial con estados (pendiente, aprobada, rechazada, cancelada).',
+         'Respaldo en archivo, reporte PDF, idioma, color y días festivos.'],
+    en: ['Initial release.',
+         'Initial setup with contract days and expiration date.',
+         'Requests with automatic working-day count and balance deduction.',
+         'Validity countdown for each period.',
+         'History with statuses (pending, approved, rejected, cancelled).',
+         'File backup, PDF report, language, color and holidays.'] }
+];
+
+const STORE_KEY = 'vacationTracker.v1';
+const DAY_MS = 86400000;
+const ACTIVE = ['pending', 'approved'];   // estados que descuentan días
+
+/* ---------------- Textos (ES / EN) ---------------- */
+const I18N = {
+  es: {
+    appTitle:'Control de Vacaciones', tabHome:'Inicio', tabNew:'Solicitar', tabHistory:'Historial', tabSettings:'Ajustes',
+    setupTitle:'Configuración inicial',
+    setupIntro:'Ingresa tus datos y los días de vacaciones que te corresponden por contrato. Podrás agregar más periodos después en Ajustes.',
+    name:'Nombre', empId:'ID de empleado', daysPerYear:'Días de vacaciones por contrato (año)',
+    periodLabel:'Nombre del periodo', periodStart:'Inicio del periodo', expires:'Fecha en que vencen estos días',
+    startBtn:'Comenzar', available:'días disponibles', used:'Usados', pendingLbl:'Pendientes',
+    periods:'Periodos', ofDays:'{a} de {b} días disponibles', usedOf:'{u} usados de {b}',
+    expiresOn:'Vencen el {d}', leftTime:'Quedan {x} de validez', expiredAgo:'Vencieron hace {n} días',
+    expiresToday:'Vencen hoy', lost:'{n} días no usados se perdieron', nextExpiry:'Próximo vencimiento',
+    nextExpiryText:'{n} días vencen el {d}. Te quedan {x} para usarlos.',
+    stActive:'Vigente', stSoon:'Por vencer', stExpired:'Vencido', stFuture:'Aún no inicia',
+    newReq:'Nueva solicitud', from:'Desde', to:'Hasta', halfDay:'Medio día',
+    daysToDeduct:'Días a descontar', calcHint:'Se calculan con tus días laborables y festivos (Ajustes). Puedes ajustarlos.',
+    note:'Comentario (opcional)', submit:'Registrar solicitud', balanceAfter:'Saldo después de esta solicitud: {n} días',
+    notEnough:'No tienes suficientes días vigentes para esa fecha (disponibles: {n}).',
+    confirmReq:'¿Registrar solicitud de {n} días, del {a} al {b}?',
+    overlap:'Ya tienes una solicitud activa que se cruza con esas fechas.', invalidRange:'La fecha final no puede ser anterior a la inicial.',
+    zeroDays:'Los días a descontar deben ser mayores que 0.', reqSaved:'Solicitud {n} registrada',
+    request:'Solicitud', all:'Todas', pending:'Pendiente', approved:'Aprobada', rejected:'Rechazada', cancelled:'Cancelada',
+    approve:'Aprobar', reject:'Rechazar', cancel:'Cancelar solicitud', noRequests:'Aún no hay solicitudes.',
+    confirmReject:'¿Marcar {n} como rechazada? Los días regresarán a tu saldo.',
+    confirmCancel1:'¿Cancelar la solicitud {n}? Los días regresarán a tu saldo.',
+    confirmCancel2:'Confirma de nuevo: cancelar {n}. Esta acción no se puede deshacer.',
+    deductedFrom:'Descontado de', created:'Registrada', days:'días', day:'día',
+    profile:'Perfil', language:'Idioma', color:'Color de la app', workDays:'Días laborables',
+    holidays:'Días festivos', holidayName:'Nombre del festivo', addHoliday:'Agregar festivo', noHolidays:'Sin festivos.',
+    warnDays:'Avisar cuando falten estos días para el vencimiento', addPeriod:'Agregar periodo', editPeriod:'Editar periodo',
+    save:'Guardar', close:'Cerrar', edit:'Editar', del:'Eliminar', saved:'Guardado',
+    cantDeletePeriod:'Este periodo tiene solicitudes registradas; no se puede eliminar.',
+    confirmDelPeriod:'¿Eliminar el periodo {n}?', daysBelowUsed:'Los días no pueden ser menores a los ya usados ({n}).',
+    badDates:'La fecha de vencimiento debe ser posterior al inicio del periodo.', fillAll:'Completa todos los campos.',
+    backup:'Respaldo y reporte', backupHint:'Tus datos solo se guardan en este dispositivo. Exporta un respaldo para no perderlos o para continuar en otro dispositivo.',
+    exportBackup:'Exportar respaldo', importBackup:'Abrir respaldo', printReport:'Reporte PDF',
+    confirmImport:'Esto reemplazará los datos actuales por los del respaldo. ¿Continuar?', importOk:'Respaldo cargado', importBad:'El archivo no es un respaldo válido.',
+    resetAll:'Borrar todos los datos', confirmReset1:'¿Borrar TODOS los datos de vacaciones de este dispositivo?', confirmReset2:'Confirma de nuevo. Te recomendamos exportar un respaldo antes.',
+    about:'Acerca de', version:'Versión', releaseNotes:'Notas de la versión', checkUpdates:'Buscar actualizaciones',
+    reportTitle:'Registro de vacaciones', generated:'Generado el', status:'Estado', dates:'Fechas',
+    period:'Periodo', total:'Total', remaining:'Disponibles', expiration:'Vencimiento',
+    lastBackup:'Último respaldo: {d}', never:'nunca',
+    department:'Departamento', manager:'Jefe directo', position:'Cargo / Puesto', hireDate:'Fecha de ingreso',
+    formData:'Datos para el formato PDF', formDataHint:'Necesarios para generar la solicitud que envías a tu jefe y a RH.',
+    logo:'Logo del PDF', logoHint:'Elige el logo de la empresa (se guarda solo en este dispositivo).', chooseLogo:'Elegir logo', removeLogo:'Quitar logo',
+    backToWork:'Regreso a labores', pdfForm:'Formato PDF', share:'Compartir / Guardar', generating:'Generando PDF…',
+    completeProfile:'Completa los datos para el formato PDF en Ajustes.', pdfError:'No se pudo generar el PDF.',
+    weekdays:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
+    dur:(m,d)=> [m?`${m} ${m===1?'mes':'meses'}`:'', d||!m?`${d} ${d===1?'día':'días'}`:''].filter(Boolean).join(' y '),
+  },
+  en: {
+    appTitle:'Vacation Tracker', tabHome:'Home', tabNew:'Request', tabHistory:'History', tabSettings:'Settings',
+    setupTitle:'Initial setup',
+    setupIntro:'Enter your details and the vacation days your contract gives you. You can add more periods later in Settings.',
+    name:'Name', empId:'Employee ID', daysPerYear:'Vacation days per contract (year)',
+    periodLabel:'Period name', periodStart:'Period start', expires:'Date these days expire',
+    startBtn:'Start', available:'days available', used:'Used', pendingLbl:'Pending',
+    periods:'Periods', ofDays:'{a} of {b} days available', usedOf:'{u} used of {b}',
+    expiresOn:'Expire on {d}', leftTime:'{x} of validity left', expiredAgo:'Expired {n} days ago',
+    expiresToday:'Expire today', lost:'{n} unused days were lost', nextExpiry:'Next expiration',
+    nextExpiryText:'{n} days expire on {d}. You have {x} left to use them.',
+    stActive:'Valid', stSoon:'Expiring soon', stExpired:'Expired', stFuture:'Not started',
+    newReq:'New request', from:'From', to:'To', halfDay:'Half day',
+    daysToDeduct:'Days to deduct', calcHint:'Calculated from your working days and holidays (Settings). You can adjust it.',
+    note:'Comment (optional)', submit:'Register request', balanceAfter:'Balance after this request: {n} days',
+    notEnough:'Not enough valid days for that date (available: {n}).',
+    confirmReq:'Register a request for {n} days, from {a} to {b}?',
+    overlap:'You already have an active request overlapping those dates.', invalidRange:'End date cannot be before start date.',
+    zeroDays:'Days to deduct must be greater than 0.', reqSaved:'Request {n} registered',
+    request:'Request', all:'All', pending:'Pending', approved:'Approved', rejected:'Rejected', cancelled:'Cancelled',
+    approve:'Approve', reject:'Reject', cancel:'Cancel request', noRequests:'No requests yet.',
+    confirmReject:'Mark {n} as rejected? The days will return to your balance.',
+    confirmCancel1:'Cancel request {n}? The days will return to your balance.',
+    confirmCancel2:'Confirm again: cancel {n}. This cannot be undone.',
+    deductedFrom:'Deducted from', created:'Registered', days:'days', day:'day',
+    profile:'Profile', language:'Language', color:'App color', workDays:'Working days',
+    holidays:'Holidays', holidayName:'Holiday name', addHoliday:'Add holiday', noHolidays:'No holidays.',
+    warnDays:'Warn when this many days remain before expiration', addPeriod:'Add period', editPeriod:'Edit period',
+    save:'Save', close:'Close', edit:'Edit', del:'Delete', saved:'Saved',
+    cantDeletePeriod:'This period has requests; it cannot be deleted.',
+    confirmDelPeriod:'Delete period {n}?', daysBelowUsed:'Days cannot be lower than days already used ({n}).',
+    badDates:'Expiration must be after the period start.', fillAll:'Fill in all fields.',
+    backup:'Backup and report', backupHint:'Your data is stored only on this device. Export a backup so you don\'t lose it, or to continue on another device.',
+    exportBackup:'Export backup', importBackup:'Open backup', printReport:'PDF report',
+    confirmImport:'This will replace current data with the backup. Continue?', importOk:'Backup loaded', importBad:'The file is not a valid backup.',
+    resetAll:'Delete all data', confirmReset1:'Delete ALL vacation data from this device?', confirmReset2:'Confirm again. We recommend exporting a backup first.',
+    about:'About', version:'Version', releaseNotes:'Release notes', checkUpdates:'Check for updates',
+    reportTitle:'Vacation record', generated:'Generated on', status:'Status', dates:'Dates',
+    period:'Period', total:'Total', remaining:'Available', expiration:'Expiration',
+    lastBackup:'Last backup: {d}', never:'never',
+    department:'Department', manager:'Direct manager', position:'Position', hireDate:'Hire date',
+    formData:'PDF form data', formDataHint:'Required to generate the request you send to your manager and HR.',
+    logo:'PDF logo', logoHint:'Choose the company logo (stored only on this device).', chooseLogo:'Choose logo', removeLogo:'Remove logo',
+    backToWork:'Back to work', pdfForm:'PDF form', share:'Share / Save', generating:'Generating PDF…',
+    completeProfile:'Complete the PDF form data in Settings.', pdfError:'The PDF could not be generated.',
+    weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    dur:(m,d)=> [m?`${m} ${m===1?'month':'months'}`:'', d||!m?`${d} ${d===1?'day':'days'}`:''].filter(Boolean).join(' and '),
+  }
+};
+
+/* ---------------- Estado ---------------- */
+function defaultState(){
+  return {
+    schema: 1,
+    profile: { name:'', empId:'', department:'', manager:'', position:'', hireDate:'' },
+    settings: { lang:'es', color:'#0f766e', workDays:[1,2,3,4,5], holidays:[], warnDays:60, logo:null },
+    periods: [],     // {id, label, days, start, expires}
+    requests: [],    // {id, num, start, end, half, days, note, status, alloc:[{pid,days}], log:[{status,at}]}
+    seq: 0,
+    lastBackup: null
+  };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return defaultState();
+    const s = JSON.parse(raw);
+    const d = defaultState();
+    return { ...d, ...s, profile:{...d.profile, ...s.profile}, settings:{...d.settings, ...s.settings} };
+  }catch(e){ return defaultState(); }
+}
+let S = loadState();
+let tab = 'home';
+let histFilter = 'all';
+
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch(e){ toast('⚠️ ' + e.message); }
+}
+// Pide al navegador que no borre el almacenamiento (Safari/Chrome)
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+
+/* ---------------- Utilidades ---------------- */
+const L = () => I18N[S.settings.lang] || I18N.es;
+function t(key, vars={}){
+  let s = L()[key] ?? key;
+  for(const k in vars) s = s.replaceAll('{'+k+'}', vars[k]);
+  return s;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const round = n => Math.round(n*2)/2;          // medios días
+const num = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today = () => iso(new Date());
+const fmt = s => { if(!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };   // DD/MM/AAAA
+const diffDays = (a,b) => Math.round((parseD(b) - parseD(a)) / DAY_MS);                  // b - a
+const fmtDot = s => { if(!s) return ''; const [y,m,d] = s.split('-'); return `${d}.${m}.${y.slice(2)}`; };  // DD.MM.AA (formato)
+const yearsBetween = (a,b) => { const x = parseD(a), y = parseD(b); let n = y.getFullYear()-x.getFullYear();
+  if(y.getMonth()<x.getMonth() || (y.getMonth()===x.getMonth() && y.getDate()<x.getDate())) n--; return Math.max(0,n); };
+const CONFIG = window.APP_CONFIG || { form:{} };
+const addYears = (s,n) => { const d = parseD(s); d.setFullYear(d.getFullYear()+n); return iso(d); };
+
+// Tiempo restante en meses y días (calendario)
+function duration(fromIso, toIso){
+  const a = parseD(fromIso), b = parseD(toIso);
+  let m = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth());
+  let base = new Date(a.getFullYear(), a.getMonth()+m, a.getDate());
+  if(base > b){ m--; base = new Date(a.getFullYear(), a.getMonth()+m, a.getDate()); }
+  const d = Math.round((b - base)/DAY_MS);
+  return L().dur(Math.max(0,m), Math.max(0,d));
+}
+
+// Días laborables en un rango (según Ajustes)
+function workingDaysBetween(start, end){
+  const hol = new Set(S.settings.holidays.map(h => h.date));
+  let n = 0;
+  for(let d = parseD(start); d <= parseD(end); d.setDate(d.getDate()+1)){
+    if(S.settings.workDays.includes(d.getDay()) && !hol.has(iso(d))) n++;
+  }
+  return n;
+}
+
+// Primer día laborable después de una fecha (regreso a labores)
+function nextWorkday(dateIso){
+  const hol = new Set(S.settings.holidays.map(h => h.date));
+  const d = parseD(dateIso);
+  for(let i = 0; i < 60; i++){
+    d.setDate(d.getDate()+1);
+    if(S.settings.workDays.includes(d.getDay()) && !hol.has(iso(d))) break;
+  }
+  return iso(d);
+}
+
+/* ---------------- Saldos ---------------- */
+function usedIn(pid){
+  return round(S.requests.filter(r => ACTIVE.includes(r.status))
+    .reduce((a,r) => a + r.alloc.filter(x => x.pid === pid).reduce((b,x) => b + x.days, 0), 0));
+}
+const balance = p => round(p.days - usedIn(p.id));
+const isExpired = (p, ref = today()) => p.expires < ref;
+const usablePeriods = refDate => S.periods.filter(p => p.expires >= refDate).sort((a,b) => a.expires.localeCompare(b.expires));
+const availableAt = refDate => round(usablePeriods(refDate).reduce((a,p) => a + Math.max(0, balance(p)), 0));
+const sumDays = status => round(S.requests.filter(r => r.status === status).reduce((a,r) => a + r.days, 0));
+
+// Descuenta primero de los días que vencen antes
+function allocate(days, refDate){
+  let left = days; const alloc = [];
+  for(const p of usablePeriods(refDate)){
+    const b = balance(p); if(b <= 0) continue;
+    const take = Math.min(b, left);
+    alloc.push({ pid:p.id, days:round(take) });
+    left = round(left - take);
+    if(left <= 0) break;
+  }
+  return left > 0 ? null : alloc;
+}
+
+function periodState(p){
+  const n = diffDays(today(), p.expires);
+  if(n < 0) return { cls:'bad', badge:'b-bad', label:t('stExpired'), n };
+  if(p.start > today()) return { cls:'ok', badge:'b-info', label:t('stFuture'), n };
+  if(n <= S.settings.warnDays) return { cls:'warn', badge:'b-warn', label:t('stSoon'), n };
+  return { cls:'ok', badge:'b-ok', label:t('stActive'), n };
+}
+function countdownText(p){
+  const n = diffDays(today(), p.expires);
+  if(n < 0) return t('expiredAgo', {n:-n});
+  if(n === 0) return t('expiresToday');
+  return t('leftTime', {x: duration(today(), p.expires)});
+}
+const reqName = r => `${S.profile.empId || 'VAC'}-${String(r.num).padStart(3,'0')}`;
+const statusBadge = s => `<span class="badge ${({pending:'b-warn',approved:'b-ok',rejected:'b-bad',cancelled:'b-mute'})[s]}">${t(s)}</span>`;
+
+/* ---------------- UI general ---------------- */
+const $ = sel => document.querySelector(sel);
+let toastTimer;
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+function openSheet(html, mount){
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.addEventListener('click', e => { if(e.target === bg) bg.remove(); });
+  document.body.appendChild(bg);
+  mount && mount(bg, () => bg.remove());
+}
+
+const ICONS = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
+  new:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>',
+  history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+
+function render(){
+  document.documentElement.style.setProperty('--accent', S.settings.color);
+  document.querySelector('meta[name=theme-color]').content = S.settings.color;
+  document.documentElement.lang = S.settings.lang;
+  document.title = t('appTitle');
+  $('#title').textContent = t('appTitle');
+
+  const ready = S.periods.length > 0;
+  const chip = $('#userChip');
+  chip.hidden = !ready || !S.profile.empId;
+  chip.textContent = [S.profile.empId, S.profile.name.split(' ')[0]].filter(Boolean).join(' · ');
+
+  const nav = $('#nav');
+  nav.hidden = !ready;
+  nav.innerHTML = ['home','new','history','settings'].map(k =>
+    `<button data-tab="${k}" class="${tab===k?'on':''}">${ICONS[k]}<span>${t('tab'+k[0].toUpperCase()+k.slice(1))}</span></button>`).join('');
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0,0); });
+
+  const v = $('#view');
+  if(!ready) return viewSetup(v);
+  ({home:viewHome, new:viewNew, history:viewHistory, settings:viewSettings})[tab](v);
+}
+
+/* ---------------- Vista: configuración inicial ---------------- */
+function viewSetup(v){
+  const y = new Date().getFullYear();
+  const start = today();
+  v.innerHTML = `
+    <h2>${t('setupTitle')}</h2>
+    <div class="card stack">
+      <p class="muted small" style="margin:0">${t('setupIntro')}</p>
+      <div><label class="f">${t('language')}</label>
+        <select id="s-lang"><option value="es">Español</option><option value="en">English</option></select></div>
+      <div><label class="f">${t('name')}</label><input type="text" id="s-name" value="${esc(S.profile.name)}" autocomplete="name"></div>
+      <div><label class="f">${t('empId')}</label><input type="text" id="s-id" value="${esc(S.profile.empId)}" placeholder="SR1" autocapitalize="characters"></div>
+      <div><label class="f">${t('department')}</label><input type="text" id="s-dep" value="Soporte Técnico"></div>
+      <div><label class="f">${t('manager')}</label><input type="text" id="s-man"></div>
+      <div class="grid2">
+        <div><label class="f">${t('position')}</label><input type="text" id="s-pos" value="Soporte Técnico"></div>
+        <div><label class="f">${t('hireDate')}</label><input type="date" id="s-hire"></div>
+      </div>
+      <div><label class="f">${t('daysPerYear')}</label><input type="number" id="s-days" inputmode="decimal" min="0.5" step="0.5" value="12"></div>
+      <div><label class="f">${t('periodLabel')}</label><input type="text" id="s-label" value="${y}–${y+1}"></div>
+      <div class="grid2">
+        <div><label class="f">${t('periodStart')}</label><input type="date" id="s-start" value="${start}"></div>
+        <div><label class="f">${t('expires')}</label><input type="date" id="s-exp" value="${addYears(start,1)}"></div>
+      </div>
+      <button class="btn block" id="s-go">${t('startBtn')}</button>
+    </div>`;
+  $('#s-lang').value = S.settings.lang;
+  $('#s-lang').onchange = e => {
+    S.profile.name = $('#s-name').value; S.profile.empId = $('#s-id').value;
+    S.settings.lang = e.target.value; save(); render();
+  };
+  $('#s-start').onchange = e => { if(e.target.value) $('#s-exp').value = addYears(e.target.value, 1); };
+  $('#s-go').onclick = () => {
+    const p = { id:uid(), label:$('#s-label').value.trim(), days:round(+$('#s-days').value), start:$('#s-start').value, expires:$('#s-exp').value };
+    const name = $('#s-name').value.trim(), id = $('#s-id').value.trim().toUpperCase();
+    if(!name || !id || !p.label || !(p.days > 0) || !p.start || !p.expires) return toast(t('fillAll'));
+    if(p.expires <= p.start) return toast(t('badDates'));
+    S.profile = { name, empId:id, department:$('#s-dep').value.trim(), manager:$('#s-man').value.trim(),
+                  position:$('#s-pos').value.trim(), hireDate:$('#s-hire').value };
+    S.periods.push(p); save(); tab = 'home'; render();
+  };
+}
+
+/* ---------------- Vista: inicio ---------------- */
+function periodCard(p){
+  const b = balance(p), u = round(p.days - b), st = periodState(p);
+  const total = Math.max(1, diffDays(p.start, p.expires));
+  const leftPct = Math.max(0, Math.min(100, st.n / total * 100));
+  const lostLine = st.n < 0 && b > 0 ? `<div class="small countdown bad">${t('lost',{n:num(b)})}</div>` : '';
+  return `<div class="card">
+    <div class="row between"><h3 style="margin:0">${esc(p.label)}</h3><span class="badge ${st.badge}">${st.label}</span></div>
+    <div style="margin-top:8px"><b style="font-size:20px">${num(Math.max(0,b))}</b> <span class="muted">/ ${num(p.days)} ${t('days')}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, u/p.days*100)}%"></i></div>
+    <div class="small muted">${t('usedOf',{u:num(u), b:num(p.days)})}</div>
+    <div style="margin-top:12px" class="small muted">${t('expiresOn',{d:fmt(p.expires)})}</div>
+    <div class="bar time ${st.cls}"><i style="width:${leftPct}%"></i></div>
+    <div class="countdown ${st.cls}">⏳ ${countdownText(p)}</div>
+    ${lostLine}
+  </div>`;
+}
+function viewHome(v){
+  const avail = availableAt(today());
+  const next = usablePeriods(today()).find(p => balance(p) > 0);
+  let alert = '';
+  if(next){
+    const st = periodState(next);
+    alert = `<div class="card alert ${st.cls==='bad'?'bad':''}" ${st.cls==='ok'?'style="border-left-color:var(--ok)"':''}>
+      <h3>${t('nextExpiry')}</h3>
+      <div>${t('nextExpiryText',{n:num(balance(next)), d:fmt(next.expires), x:duration(today(), next.expires)})}</div></div>`;
+  }
+  const sorted = [...S.periods].sort((a,b) => (isExpired(a)-isExpired(b)) || a.expires.localeCompare(b.expires));
+  v.innerHTML = `
+    <div class="card hero">
+      <div class="big">${num(avail)}</div>
+      <div class="lbl">${t('available')}</div>
+      <div class="stats">
+        <div><b>${num(sumDays('approved'))}</b>${t('used')}</div>
+        <div><b>${num(sumDays('pending'))}</b>${t('pendingLbl')}</div>
+      </div>
+    </div>
+    ${alert}
+    <button class="btn block" id="h-new">＋ ${t('newReq')}</button>
+    <h2>${t('periods')}</h2>
+    ${sorted.map(periodCard).join('')}`;
+  $('#h-new').onclick = () => { tab = 'new'; render(); };
+}
+
+/* ---------------- Vista: nueva solicitud ---------------- */
+function viewNew(v){
+  const d0 = today();
+  v.innerHTML = `
+    <h2>${t('newReq')}</h2>
+    <div class="card stack">
+      <div class="grid2">
+        <div><label class="f">${t('from')}</label><input type="date" id="n-start" value="${d0}"></div>
+        <div><label class="f">${t('to')}</label><input type="date" id="n-end" value="${d0}"></div>
+      </div>
+      <div><label class="f">${t('backToWork')}</label><input type="date" id="n-back"></div>
+      <label class="check" id="n-half-wrap"><input type="checkbox" id="n-half"> ${t('halfDay')}</label>
+      <div><label class="f">${t('daysToDeduct')}</label>
+        <input type="number" id="n-days" inputmode="decimal" min="0.5" step="0.5">
+        <div class="small muted" style="margin-top:4px">${t('calcHint')}</div></div>
+      <div><label class="f">${t('note')}</label><textarea id="n-note"></textarea></div>
+      <div class="small" id="n-bal"></div>
+      <button class="btn block" id="n-go">${t('submit')}</button>
+    </div>`;
+  const s = $('#n-start'), e = $('#n-end'), half = $('#n-half'), days = $('#n-days');
+  function recalc(fromDates){
+    if(s.value && (!e.value || e.value < s.value)) e.value = s.value;
+    const single = s.value && s.value === e.value;
+    $('#n-half-wrap').style.display = single ? '' : 'none';
+    if(!single) half.checked = false;
+    if(fromDates && e.value) $('#n-back').value = nextWorkday(e.value);
+    if(fromDates && s.value && e.value){
+      const n = workingDaysBetween(s.value, e.value);
+      days.value = half.checked ? Math.min(0.5, n) : n;
+    }
+    const after = round(availableAt(s.value || today()) - (+days.value || 0));
+    $('#n-bal').innerHTML = `<span class="countdown ${after<0?'bad':'ok'}">${t('balanceAfter',{n:num(after)})}</span>`;
+  }
+  s.onchange = () => recalc(true); e.onchange = () => recalc(true); half.onchange = () => recalc(true);
+  days.oninput = () => recalc(false);
+  recalc(true);
+
+  $('#n-go').onclick = () => {
+    const start = s.value, end = e.value, n = round(+days.value);
+    if(!start || !end) return toast(t('fillAll'));
+    if(end < start) return toast(t('invalidRange'));
+    if(!(n > 0)) return toast(t('zeroDays'));
+    const clash = S.requests.some(r => ACTIVE.includes(r.status) && r.start <= end && r.end >= start);
+    if(clash && !confirm(t('overlap') + '\n\n' + t('confirmReq',{n:num(n),a:fmt(start),b:fmt(end)}))) return;
+    const alloc = allocate(n, start);
+    if(!alloc) return alert(t('notEnough',{n:num(availableAt(start))}));
+    if(!clash && !confirm(t('confirmReq',{n:num(n),a:fmt(start),b:fmt(end)}))) return;
+    S.seq += 1;
+    const r = { id:uid(), num:S.seq, start, end, back:$('#n-back').value || nextWorkday(end), half:half.checked, days:n, note:$('#n-note').value.trim(),
+                status:'pending', alloc, log:[{status:'pending', at:new Date().toISOString()}] };
+    S.requests.push(r); save();
+    toast(t('reqSaved',{n:reqName(r)}));
+    tab = 'history'; histFilter = 'all'; render();
+    if(profileMissing().length === 0) openRequestPdf(r);
+  };
+}
+
+/* ---------------- Vista: historial ---------------- */
+function setStatus(r, status){
+  r.status = status; r.log.push({ status, at:new Date().toISOString() }); save(); render();
+}
+function viewHistory(v){
+  const filters = ['all','pending','approved','rejected','cancelled'];
+  const list = S.requests.filter(r => histFilter==='all' || r.status===histFilter)
+                         .sort((a,b) => b.start.localeCompare(a.start) || b.num - a.num);
+  const pName = id => (S.periods.find(p => p.id === id) || {}).label || '—';
+  v.innerHTML = `
+    <h2>${t('tabHistory')}</h2>
+    <div class="chips">${filters.map(f => `<button data-f="${f}" class="${histFilter===f?'on':''}">${t(f)}</button>`).join('')}</div>
+    ${list.length ? list.map(r => `
+      <div class="card req">
+        <div class="row between"><span class="num">${t('request')} ${esc(reqName(r))}</span>${statusBadge(r.status)}</div>
+        <div class="row between" style="margin-top:8px">
+          <div>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}${r.half?` · ${t('halfDay')}`:''}</div>
+          <div><span class="days">${num(r.days)}</span> <span class="muted small">${r.days===1?t('day'):t('days')}</span></div>
+        </div>
+        ${r.back?`<div class="small muted" style="margin-top:4px">${t('backToWork')}: ${fmt(r.back)}</div>`:''}
+        ${r.note?`<div class="small" style="margin-top:6px">${esc(r.note)}</div>`:''}
+        <div class="small muted" style="margin-top:6px">${t('deductedFrom')}: ${r.alloc.map(a => `${esc(pName(a.pid))} (${num(a.days)})`).join(', ')}</div>
+        <div class="log">${r.log.map(l => `${t(l.status)} ${fmt(l.at.slice(0,10))} ${l.at.slice(11,16)}`).join(' · ')}</div>
+        ${ACTIVE.includes(r.status) ? `<div class="actions">
+          <button class="btn sm" data-a="pdf" data-id="${r.id}">📄 ${t('pdfForm')}</button>
+          ${r.status==='pending' ? `<button class="btn sm" data-a="approve" data-id="${r.id}">✓ ${t('approve')}</button>
+          <button class="btn sm ghost" data-a="reject" data-id="${r.id}">${t('reject')}</button>` : ''}
+          <button class="btn sm ghost" style="color:var(--bad)" data-a="cancel" data-id="${r.id}">${t('cancel')}</button>
+        </div>` : ''}
+      </div>`).join('') : `<div class="card muted">${t('noRequests')}</div>`}`;
+  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { histFilter = b.dataset.f; render(); });
+  v.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const r = S.requests.find(x => x.id === b.dataset.id), n = reqName(r);
+    if(b.dataset.a === 'pdf') return openRequestPdf(r);
+    if(b.dataset.a === 'approve') return setStatus(r, 'approved');
+    if(b.dataset.a === 'reject'){ if(confirm(t('confirmReject',{n}))) setStatus(r, 'rejected'); return; }
+    if(confirm(t('confirmCancel1',{n})) && confirm(t('confirmCancel2',{n}))) setStatus(r, 'cancelled');
+  });
+}
+
+/* ---------------- Vista: ajustes ---------------- */
+function periodForm(p){
+  const isNew = !p;
+  const last = [...S.periods].sort((a,b) => b.expires.localeCompare(a.expires))[0];
+  const startDef = last ? addYears(last.start, 1) : today();
+  p = p || { label:'', days: last ? last.days : 12, start:startDef, expires:addYears(startDef,1) };
+  if(isNew){ const y = parseD(startDef).getFullYear(); p.label = `${y}–${y+1}`; }
+  openSheet(`
+    <h3>${isNew ? t('addPeriod') : t('editPeriod')}</h3>
+    <div class="stack">
+      <div><label class="f">${t('periodLabel')}</label><input type="text" id="p-label" value="${esc(p.label)}"></div>
+      <div><label class="f">${t('daysPerYear')}</label><input type="number" id="p-days" inputmode="decimal" min="0.5" step="0.5" value="${p.days}"></div>
+      <div class="grid2">
+        <div><label class="f">${t('periodStart')}</label><input type="date" id="p-start" value="${p.start}"></div>
+        <div><label class="f">${t('expires')}</label><input type="date" id="p-exp" value="${p.expires}"></div>
+      </div>
+      <div class="row"><button class="btn ghost" id="p-x" style="flex:1">${t('close')}</button><button class="btn" id="p-ok" style="flex:1">${t('save')}</button></div>
+    </div>`, (bg, close) => {
+    bg.querySelector('#p-x').onclick = close;
+    bg.querySelector('#p-ok').onclick = () => {
+      const label = bg.querySelector('#p-label').value.trim(), days = round(+bg.querySelector('#p-days').value);
+      const start = bg.querySelector('#p-start').value, expires = bg.querySelector('#p-exp').value;
+      if(!label || !(days > 0) || !start || !expires) return toast(t('fillAll'));
+      if(expires <= start) return toast(t('badDates'));
+      if(!isNew){ const u = usedIn(p.id); if(days < u) return toast(t('daysBelowUsed',{n:num(u)})); Object.assign(p, {label,days,start,expires}); }
+      else S.periods.push({ id:uid(), label, days, start, expires });
+      save(); close(); render(); toast(t('saved'));
+    };
+  });
+}
+
+function viewSettings(v){
+  const st = S.settings;
+  const periods = [...S.periods].sort((a,b) => b.expires.localeCompare(a.expires));
+  const hols = [...st.holidays].sort((a,b) => a.date.localeCompare(b.date));
+  v.innerHTML = `
+    <h2>${t('profile')}</h2>
+    <div class="card stack">
+      <div><label class="f">${t('name')}</label><input type="text" id="c-name" value="${esc(S.profile.name)}"></div>
+      <div><label class="f">${t('empId')}</label><input type="text" id="c-id" value="${esc(S.profile.empId)}" autocapitalize="characters"></div>
+      <div class="small muted" style="margin-top:4px"><b>${t('formData')}</b> · ${t('formDataHint')}</div>
+      <div><label class="f">${t('department')}</label><input type="text" data-pf="department" value="${esc(S.profile.department)}"></div>
+      <div><label class="f">${t('manager')}</label><input type="text" data-pf="manager" value="${esc(S.profile.manager)}"></div>
+      <div class="grid2">
+        <div><label class="f">${t('position')}</label><input type="text" data-pf="position" value="${esc(S.profile.position)}"></div>
+        <div><label class="f">${t('hireDate')}</label><input type="date" data-pf="hireDate" value="${esc(S.profile.hireDate)}"></div>
+      </div>
+      <div><label class="f">${t('logo')}</label>
+        <div class="small muted">${t('logoHint')}</div>
+        ${st.logo ? `<img src="${st.logo}" alt="" style="max-height:48px;max-width:200px;margin:8px 0;display:block;background:#fff;padding:4px;border-radius:6px">` : ''}
+        <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="c-logo">${t('chooseLogo')}</button>
+        ${st.logo ? `<button class="btn sm ghost" style="color:var(--bad)" id="c-logo-x">${t('removeLogo')}</button>` : ''}</div>
+        <input type="file" id="c-logo-file" accept="image/png,image/jpeg" hidden></div>
+      <div class="grid2">
+        <div><label class="f">${t('language')}</label><select id="c-lang"><option value="es">Español</option><option value="en">English</option></select></div>
+        <div><label class="f">${t('color')}</label><input type="color" id="c-color" value="${st.color}" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></div>
+      </div>
+    </div>
+
+    <h2>${t('periods')}</h2>
+    <div class="card">
+      ${periods.map(p => `<div class="list-line">
+        <div><b>${esc(p.label)}</b><div class="small muted">${num(p.days)} ${t('days')} · ${fmt(p.start)} → ${fmt(p.expires)}</div></div>
+        <div class="row"><button class="btn sm ghost" data-pe="${p.id}">${t('edit')}</button><button class="btn sm ghost" style="color:var(--bad)" data-pd="${p.id}">${t('del')}</button></div>
+      </div>`).join('')}
+      <button class="btn block ghost" id="c-addp" style="margin-top:10px">＋ ${t('addPeriod')}</button>
+    </div>
+
+    <h2>${t('workDays')}</h2>
+    <div class="card">
+      <div class="wd">${[1,2,3,4,5,6,0].map(d => `<label><input type="checkbox" data-wd="${d}" ${st.workDays.includes(d)?'checked':''}> ${L().weekdays[d]}</label>`).join('')}</div>
+      <div style="margin-top:14px"><label class="f">${t('warnDays')}</label><input type="number" id="c-warn" min="1" step="1" inputmode="numeric" value="${st.warnDays}"></div>
+    </div>
+
+    <h2>${t('holidays')}</h2>
+    <div class="card">
+      ${hols.length ? hols.map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(h.name)}</div><button class="btn sm ghost" style="color:var(--bad)" data-hd="${h.date}">${t('del')}</button></div>`).join('') : `<div class="muted small">${t('noHolidays')}</div>`}
+      <div class="grid2" style="margin-top:12px"><input type="date" id="c-hdate"><input type="text" id="c-hname" placeholder="${t('holidayName')}"></div>
+      <button class="btn block ghost" id="c-addh" style="margin-top:8px">＋ ${t('addHoliday')}</button>
+    </div>
+
+    <h2>${t('backup')}</h2>
+    <div class="card stack">
+      <div class="small muted">${t('backupHint')}<br>${t('lastBackup',{d: S.lastBackup ? fmt(S.lastBackup.slice(0,10)) : t('never')})}</div>
+      <button class="btn block" id="c-exp">${t('exportBackup')}</button>
+      <button class="btn block ghost" id="c-imp">${t('importBackup')}</button>
+      <input type="file" id="c-file" accept="application/json,.json" hidden>
+      <button class="btn block ghost" id="c-print">${t('printReport')}</button>
+    </div>
+
+    <h2>${t('about')}</h2>
+    <div class="card stack">
+      <div class="row between"><span>${t('version')}</span><b>${APP_VERSION}</b></div>
+      <details><summary>${t('releaseNotes')}</summary>
+        ${RELEASES.map(r => `<div style="margin-top:8px"><b>${r.v}</b> <span class="muted small">${fmt(r.date)}</span><ul class="notes small">${r[S.settings.lang].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+      </details>
+      <button class="btn block ghost" id="c-upd">${t('checkUpdates')}</button>
+      <button class="btn block danger" id="c-reset">${t('resetAll')}</button>
+    </div>`;
+
+  $('#c-lang').value = st.lang;
+  $('#c-name').onchange = e => { S.profile.name = e.target.value.trim(); save(); render(); };
+  $('#c-id').onchange = e => { S.profile.empId = e.target.value.trim().toUpperCase(); save(); render(); };
+  v.querySelectorAll('[data-pf]').forEach(i => i.onchange = () => { S.profile[i.dataset.pf] = i.value.trim(); save(); });
+  $('#c-logo').onclick = () => $('#c-logo-file').click();
+  $('#c-logo-file').onchange = e => { const f = e.target.files[0]; if(f) loadLogo(f); e.target.value = ''; };
+  if($('#c-logo-x')) $('#c-logo-x').onclick = () => { st.logo = null; save(); render(); };
+  $('#c-lang').onchange = e => { st.lang = e.target.value; save(); render(); };
+  $('#c-color').onchange = e => { st.color = e.target.value; save(); render(); };
+  $('#c-warn').onchange = e => { st.warnDays = Math.max(1, parseInt(e.target.value) || 60); save(); render(); };
+  v.querySelectorAll('[data-wd]').forEach(c => c.onchange = () => {
+    st.workDays = [...v.querySelectorAll('[data-wd]:checked')].map(x => +x.dataset.wd); save();
+  });
+  v.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => periodForm(S.periods.find(p => p.id === b.dataset.pe)));
+  v.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => {
+    const p = S.periods.find(x => x.id === b.dataset.pd);
+    if(S.requests.some(r => r.alloc.some(a => a.pid === p.id))) return toast(t('cantDeletePeriod'));
+    if(S.periods.length === 1) return toast(t('cantDeletePeriod'));
+    if(confirm(t('confirmDelPeriod',{n:p.label}))){ S.periods = S.periods.filter(x => x !== p); save(); render(); }
+  });
+  $('#c-addp').onclick = () => periodForm(null);
+  $('#c-addh').onclick = () => {
+    const date = $('#c-hdate').value, name = $('#c-hname').value.trim();
+    if(!date) return toast(t('fillAll'));
+    st.holidays = st.holidays.filter(h => h.date !== date).concat({ date, name: name || '—' }); save(); render();
+  };
+  v.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { st.holidays = st.holidays.filter(h => h.date !== b.dataset.hd); save(); render(); });
+  $('#c-exp').onclick = exportBackup;
+  $('#c-imp').onclick = () => $('#c-file').click();
+  $('#c-file').onchange = importBackup;
+  $('#c-print').onclick = printReport;
+  $('#c-upd').onclick = checkUpdates;
+  $('#c-reset').onclick = () => {
+    if(confirm(t('confirmReset1')) && confirm(t('confirmReset2'))){
+      const lang = st.lang; S = defaultState(); S.settings.lang = lang; save(); tab = 'home'; render();
+    }
+  };
+}
+
+/* ---------------- Formato PDF de solicitud ---------------- */
+const profileMissing = () => ['name','department','manager','position','hireDate'].filter(k => !S.profile[k]);
+
+// Reduce el logo (máx. 600 px) y lo guarda como PNG en el dispositivo
+function loadLogo(file){
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    S.settings.logo = c.toDataURL('image/png'); URL.revokeObjectURL(url); save(); render();
+  };
+  img.src = url;
+}
+
+const pdfFileName = r => `${CONFIG.form.code} ${CONFIG.form.title} ${reqName(r)}.pdf`;
+
+async function openRequestPdf(r){
+  const missing = profileMissing();
+  if(missing.length){ toast(t('completeProfile')); tab = 'settings'; render(); return; }
+  const period = S.periods.find(p => p.id === (r.alloc[0] || {}).pid);
+  const P = S.profile;
+  toast(t('generating'));
+  let bytes;
+  try{
+    bytes = await VacationPDF.build({
+      cfg: CONFIG.form, logo: S.settings.logo,
+      name: P.name, department: P.department, manager: P.manager, position: P.position,
+      hireDate: fmtDot(P.hireDate), seniority: String(yearsBetween(P.hireDate, today())),
+      contractDays: period ? num(period.days) : '',
+      start: fmtDot(r.start), end: fmtDot(r.end), back: fmtDot(r.back || nextWorkday(r.end)),
+      days: num(r.days), note: r.note, signDate: fmtDot(today())
+    });
+  }catch(e){ alert(t('pdfError') + '\n' + e.message); return; }
+  const name = pdfFileName(r);
+  const file = new File([bytes], name, { type:'application/pdf' });
+  const url = URL.createObjectURL(file);
+  openSheet(`
+    <div class="row between"><h3 style="margin:0">${esc(name)}</h3></div>
+    <iframe src="${url}#view=FitH" title="PDF" style="width:100%;height:62vh;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff"></iframe>
+    <div class="row"><button class="btn ghost" id="pdf-x" style="flex:1">${t('close')}</button>
+    <button class="btn" id="pdf-share" style="flex:1">${t('share')}</button></div>`, (bg, close) => {
+    const done = () => { close(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+    bg.querySelector('#pdf-x').onclick = done;
+    bg.querySelector('#pdf-share').onclick = async () => {
+      if(navigator.canShare && navigator.canShare({ files:[file] })){
+        try{ await navigator.share({ files:[file], title:name }); return; }catch(e){ if(e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    };
+  });
+}
+
+/* ---------------- Respaldo, reporte y actualizaciones ---------------- */
+async function exportBackup(){
+  S.lastBackup = new Date().toISOString(); save();
+  const name = `Vacaciones ${S.profile.empId || ''} ${today()}.json`.replace(/\s+/g,' ');
+  const file = new File([JSON.stringify({ app:'vacation-tracker', version:APP_VERSION, exported:S.lastBackup, state:S }, null, 2)], name, { type:'application/json' });
+  if(navigator.canShare && navigator.canShare({ files:[file] })){
+    try{ await navigator.share({ files:[file], title:name }); render(); return; }
+    catch(e){ if(e.name === 'AbortError'){ render(); return; } }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  render();
+}
+function importBackup(e){
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const data = JSON.parse(rd.result);
+      const s = data.state;
+      if(data.app !== 'vacation-tracker' || !s || !Array.isArray(s.periods) || !Array.isArray(s.requests)) throw 0;
+      if(!confirm(t('confirmImport'))) return;
+      localStorage.setItem(STORE_KEY, JSON.stringify(s)); S = loadState(); tab = 'home'; render(); toast(t('importOk'));
+    }catch(err){ alert(t('importBad')); }
+  };
+  rd.readAsText(f); e.target.value = '';
+}
+function printReport(){
+  const pName = id => (S.periods.find(p => p.id === id) || {}).label || '—';
+  const reqs = [...S.requests].sort((a,b) => a.start.localeCompare(b.start));
+  $('#print').innerHTML = `
+    <h1>${t('reportTitle')}</h1>
+    <div><b>${t('name')}:</b> ${esc(S.profile.name)} &nbsp; <b>${t('empId')}:</b> ${esc(S.profile.empId)}</div>
+    <table><thead><tr><th>${t('period')}</th><th>${t('total')}</th><th>${t('used')}</th><th>${t('remaining')}</th><th>${t('expiration')}</th></tr></thead>
+    <tbody>${S.periods.map(p => `<tr><td>${esc(p.label)}</td><td>${num(p.days)}</td><td>${num(usedIn(p.id))}</td><td>${num(Math.max(0,balance(p)))}</td><td>${fmt(p.expires)} — ${esc(countdownText(p))}</td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th>${t('request')}</th><th>${t('dates')}</th><th>${t('days')}</th><th>${t('status')}</th><th>${t('deductedFrom')}</th><th>${t('note')}</th></tr></thead>
+    <tbody>${reqs.map(r => `<tr><td>${esc(reqName(r))}</td><td>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}</td><td>${num(r.days)}</td><td>${t(r.status)}</td><td>${r.alloc.map(a => esc(pName(a.pid))+' ('+num(a.days)+')').join(', ')}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>
+    <div class="foot">${t('generated')} ${fmt(today())} ${new Date().toTimeString().slice(0,5)} · ${t('appTitle')} v${APP_VERSION}</div>`;
+  window.print();
+}
+async function checkUpdates(){
+  try{
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(reg) await reg.update();
+  }catch(e){}
+  location.reload();
+}
+
+/* ---------------- Arranque ---------------- */
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+// Refresca la cuenta regresiva al volver a la app (p. ej. al día siguiente)
+document.addEventListener('visibilitychange', () => { if(!document.hidden && !document.querySelector('.sheet-bg')) render(); });
+render();
+</script>
+</body>
+</html>
