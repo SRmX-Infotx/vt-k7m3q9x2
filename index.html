@@ -215,8 +215,17 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.6.2';
+const APP_VERSION = '2.7.0';
 const RELEASES = [
+  { v: '2.7.0', date: '2026-12-22',
+    es: ['Al aprobarse una solicitud de vacaciones, sus fechas se usan automáticamente en el aviso de fuera de oficina.',
+         'Si ya había un aviso con otras fechas, la app pregunta antes de reemplazarlo.',
+         'Si la solicitud se cancela o se rechaza, el aviso pasa a tus siguientes vacaciones aprobadas (o se quita si no hay).',
+         'Al abrir "Fuera" sin aviso, se proponen las fechas de tus próximas vacaciones aprobadas.'],
+    en: ['When a vacation request is approved, its dates are used automatically in the out-of-office notice.',
+         'If there was already a notice with other dates, the app asks before replacing it.',
+         'If the request is cancelled or rejected, the notice moves to your next approved vacation (or is removed if there is none).',
+         'Opening "Away" with no notice suggests the dates of your next approved vacation.'] },
   { v: '2.6.2', date: '2026-12-22',
     es: ['Se quitó el ícono 👋 del saludo en Inicio.'],
     en: ['The 👋 icon was removed from the Home greeting.'] },
@@ -448,6 +457,9 @@ const I18N = {
     hello:'Hola, {n}', availableTitle:'Días disponibles', periodRange:'Periodo {a} – {b}', firstPeriodOn:'Tu primer periodo empieza el {d}',
     expiresIn:'en {x}', hireShort:'Ingreso: {d}', expiresLbl:'Vencen', useBefore:'Usa tus {n} días antes del {d}', quickNew:'Solicitar', quickOoo:'Fuera de oficina',
     upcoming:'Próximas ausencias', noUpcoming:'No tienes ausencias próximas.',
+    oooFromApproved:'Aviso de fuera de oficina listo con las fechas de tus vacaciones ({a} – {b}).',
+    oooReplace:'Ya tienes un aviso de fuera de oficina del {c} al {d}.\n\n¿Cambiarlo por las fechas de estas vacaciones ({a} – {b})?',
+    oooLinkedRemoved:'Se quitó el aviso de fuera de oficina de esa solicitud.',
     tabOoo:'Fuera', tabCalendar:'Calendario', absType:'Tipo de ausencia', allTypes:'Todos los tipos', workdaysCount:'Días hábiles',
     confirmAbsence:'¿Registrar {type} del {a} al {b} ({n} días hábiles)?',
     sendApproval:'Enviar a aprobación', mailTo:'Para', subject:'Asunto', sharePdf:'Compartir PDF', openMail:'Abrir correo (sin adjunto)',
@@ -549,6 +561,9 @@ const I18N = {
     hello:'Hi, {n}', availableTitle:'Available days', periodRange:'Period {a} – {b}', firstPeriodOn:'Your first period starts on {d}',
     expiresIn:'in {x}', hireShort:'Hired: {d}', expiresLbl:'Expire', useBefore:'Use your {n} days before {d}', quickNew:'Request', quickOoo:'Out of office',
     upcoming:'Upcoming absences', noUpcoming:'You have no upcoming absences.',
+    oooFromApproved:'Out-of-office notice ready with your vacation dates ({a} – {b}).',
+    oooReplace:'You already have an out-of-office notice from {c} to {d}.\n\nReplace it with the dates of this vacation ({a} – {b})?',
+    oooLinkedRemoved:'The out-of-office notice for that request was removed.',
     tabOoo:'Away', tabCalendar:'Calendar', absType:'Absence type', allTypes:'All types', workdaysCount:'Working days',
     confirmAbsence:'Register {type} from {a} to {b} ({n} working days)?',
     sendApproval:'Send for approval', mailTo:'To', subject:'Subject', sharePdf:'Share PDF', openMail:'Open email (no attachment)',
@@ -1211,7 +1226,10 @@ function viewNew(v){
 
 /* ---------------- Vista: historial ---------------- */
 function setStatus(r, status){
-  r.status = status; r.log.push({ status, at:new Date().toISOString() }); save(); render();
+  r.status = status; r.log.push({ status, at:new Date().toISOString() }); save();
+  if(status === 'approved') oooOnApproved(r);
+  if(status === 'cancelled' || status === 'rejected') oooOnCancelled(r);
+  render();
 }
 function viewHistory(v){
   const filters = ['all','pending','approved','rejected','cancelled'];
@@ -1553,8 +1571,11 @@ function attachSigned(r){
       const at = new Date().toISOString();
       r.signed = { name:f.name, size:f.size, at };
       r.log.push({ status:'signed', at });
-      if(r.status === 'pending'){ r.status = 'approved'; r.log.push({ status:'approved', at }); }
-      save(); render(); toast(t('signedSaved'));
+      const nowApproved = r.status === 'pending';
+      if(nowApproved){ r.status = 'approved'; r.log.push({ status:'approved', at }); }
+      save(); toast(t('signedSaved'));
+      if(nowApproved) setTimeout(() => { oooOnApproved(r); render(); }, 50);
+      render();
     }catch(e){ alert(t('fileError') + '\n' + (e && e.message || e)); }
   };
   inp.click();
@@ -1698,17 +1719,39 @@ function oooLangs(o){
   if(Array.isArray(o.langs) && o.langs.length) return OOO_LANGS.filter(l => o.langs.includes(l));
   return o.lang === 'es' ? ['es'] : o.lang === 'en' ? ['en'] : ['es', 'en'];
 }
-function openOooFrom(r){
+// Llena el aviso de fuera de oficina con las fechas de una solicitud (conserva contacto e idiomas)
+function setOooFrom(r){
   const prevDates = S.ooo ? [S.ooo.start, S.ooo.end, S.ooo.back].join('|') : '';
   S.ooo = Object.assign({ langs:['es','en'], contact:'', contactEmail:'', contactPhone:'' }, S.ooo || {},
-                        { start:r.start, end:r.end, back:r.back || nextWorkday(r.end), custom:false });
+                        { start:r.start, end:r.end, back:r.back || nextWorkday(r.end), custom:false, reqId:r.id });
   // Solo si cambian las fechas hay que volver a activar la respuesta automática
   if(prevDates !== [S.ooo.start, S.ooo.end, S.ooo.back].join('|')){ S.ooo.activated = false; S.ooo.activatedAt = null; }
   S.ooo.message = oooMessage(S.ooo); save();
-  tab = 'ooo'; render(); scrollToTop();
+}
+function openOooFrom(r){ setOooFrom(r); tab = 'ooo'; render(); scrollToTop(); }
+
+// Al aprobarse unas vacaciones: usa sus fechas en el aviso de fuera de oficina
+function oooOnApproved(r){
+  if(!isVacation(r) || r.end < today()) return;
+  const o = S.ooo, active = o && o.start && o.end >= today();
+  if(active && o.start === r.start && o.end === r.end) return;
+  if(active && o.reqId !== r.id && !confirm(t('oooReplace',{a:fmt(r.start), b:fmt(r.end), c:fmt(o.start), d:fmt(o.end)}))) return;
+  setOooFrom(r);
+  toast(t('oooFromApproved',{a:fmt(r.start), b:fmt(r.end)}));
+}
+// Si se cancela o rechaza la solicitud, se quita su aviso
+function oooOnCancelled(r){
+  if(!S.ooo || S.ooo.reqId !== r.id) return;
+  const nextVac = S.requests.filter(x => x.status === 'approved' && isVacation(x) && x.end >= today()).sort((a,b) => a.start.localeCompare(b.start))[0];
+  if(nextVac){ setOooFrom(nextVac); toast(t('oooFromApproved',{a:fmt(nextVac.start), b:fmt(nextVac.end)})); }
+  else { S.ooo = null; save(); toast(t('oooLinkedRemoved')); }
 }
 function viewOoo(v){
   const d0 = today();
+  if(!S.ooo || S.ooo.end < d0){
+    const nextVac = S.requests.filter(r => r.status === 'approved' && isVacation(r) && r.end >= d0).sort((a,b) => a.start.localeCompare(b.start))[0];
+    if(nextVac) setOooFrom(nextVac);
+  }
   const o = S.ooo || { start:d0, end:d0, back:nextWorkday(d0), langs:['es','en'], contact:'', contactEmail:'', contactPhone:'', custom:false };
   o.langs = oooLangs(o); delete o.lang;
   if(!o.message) o.message = oooMessage(o);
