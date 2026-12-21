@@ -105,7 +105,16 @@
   @media (min-width:600px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
   .sheet.wide{max-width:min(1100px,96vw);height:94vh;max-height:94vh;display:flex;flex-direction:column}
   @media (max-width:599px){.sheet.wide{height:96vh;max-height:96vh;padding-top:14px}}
-  .sheet.wide iframe{flex:1;min-height:0;width:100%;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff}
+  .pdf-wrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff}
+  .pdf-wrap iframe{display:block;border:0;width:100%;height:100%;background:#fff}
+  .pdf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pdf-zoom{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .pdf-zoom span{min-width:46px;text-align:center;font-size:13px;color:var(--muted)}
+  /* Pantalla completa dentro de la app */
+  .sheet-bg.full{padding:0;align-items:stretch}
+  .sheet.wide.full{max-width:none;width:100vw;height:100vh;max-height:none;border-radius:0;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .sheet.wide.full .pdf-wrap{margin:8px 0}
   .sheet.wide .pdf-actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
   .sheet.wide h3{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:#222;color:#fff;
@@ -150,8 +159,13 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const RELEASES = [
+  { v: '1.8.0', date: '2026-12-21',
+    es: ['"Pantalla completa" abre el PDF dentro de la misma ventana de la app, sin abrir otra página.',
+         'Botones de zoom (− / +) para ver el PDF más grande.'],
+    en: ['"Full screen" opens the PDF inside the same app window, without opening another page.',
+         'Zoom buttons (− / +) to view the PDF larger.'] },
   { v: '1.7.0', date: '2026-12-21',
     es: ['La vista previa del PDF ocupa casi toda la pantalla en iPad y computadora.',
          'Nuevo botón "Pantalla completa" para ver el PDF con zoom en el visor del navegador.',
@@ -263,7 +277,7 @@ const I18N = {
     department:'Departamento', manager:'Jefe directo', position:'Cargo / Puesto', hireDate:'Fecha de ingreso',
     formData:'Datos para el formato PDF', formDataHint:'Necesarios para generar la solicitud que envías a tu jefe y a RH.',
     logo:'Logo del PDF', logoHint:'Elige el logo de la empresa (se guarda solo en este dispositivo).', chooseLogo:'Elegir logo', removeLogo:'Quitar logo',
-    fullScreen:'Pantalla completa', backToWork:'Regreso a labores', pdfForm:'Formato PDF', share:'Compartir / Guardar', generating:'Generando PDF…',
+    fullScreen:'Pantalla completa', exitFullScreen:'Salir', backToWork:'Regreso a labores', pdfForm:'Formato PDF', share:'Compartir / Guardar', generating:'Generando PDF…',
     completeProfile:'Completa los datos para el formato PDF en Ajustes.', pdfError:'No se pudo generar el PDF.',
     firstYearDays:'Días de vacaciones de tu primer año (contrato)',
     firstYearHint:'Cada aniversario se suma {n} día más. Los días se acumulan automáticamente con tu fecha de ingreso.',
@@ -322,7 +336,7 @@ const I18N = {
     department:'Department', manager:'Direct manager', position:'Position', hireDate:'Hire date',
     formData:'PDF form data', formDataHint:'Required to generate the request you send to your manager and HR.',
     logo:'PDF logo', logoHint:'Choose the company logo (stored only on this device).', chooseLogo:'Choose logo', removeLogo:'Remove logo',
-    fullScreen:'Full screen', backToWork:'Back to work', pdfForm:'PDF form', share:'Share / Save', generating:'Generating PDF…',
+    fullScreen:'Full screen', exitFullScreen:'Exit', backToWork:'Back to work', pdfForm:'PDF form', share:'Share / Save', generating:'Generating PDF…',
     completeProfile:'Complete the PDF form data in Settings.', pdfError:'The PDF could not be generated.',
     firstYearDays:'Vacation days in your first year (contract)',
     firstYearHint:'Each anniversary adds {n} more day. Days accrue automatically from your hire date.',
@@ -969,18 +983,34 @@ async function openRequestPdf(r){
   const file = new File([bytes], name, { type:'application/pdf' });
   const url = URL.createObjectURL(file);
   openSheet(`
-    <h3 style="margin:0">${esc(name)}</h3>
-    <iframe src="${url}#view=FitH&zoom=page-width" title="PDF"></iframe>
+    <div class="pdf-bar"><h3 style="margin:0">${esc(name)}</h3>
+      <div class="pdf-zoom"><button class="btn sm ghost" id="pdf-zo" aria-label="Zoom −">−</button><span id="pdf-z">100%</span><button class="btn sm ghost" id="pdf-zi" aria-label="Zoom +">+</button></div></div>
+    <div class="pdf-wrap"><iframe src="${url}#view=FitH&zoom=page-width" title="PDF"></iframe></div>
     <div class="pdf-actions"><button class="btn ghost" id="pdf-x">${t('close')}</button>
     <button class="btn ghost" id="pdf-full">⤢ ${t('fullScreen')}</button>
     <button class="btn" id="pdf-share">${t('share')}</button></div>`, (bg, close) => {
     const done = () => { close(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
-    bg.querySelector('#pdf-x').onclick = done;
-    // Abre el PDF en el visor del navegador (permite zoom); si se bloquea, descarga
-    bg.querySelector('#pdf-full').onclick = () => {
-      const w = window.open(url, '_blank');
-      if(!w){ const a = document.createElement('a'); a.href = url; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); }
+    // Pantalla completa dentro de la misma ventana de la app
+    const sheet = bg.querySelector('.sheet'), fullBtn = bg.querySelector('#pdf-full');
+    bg.querySelector('#pdf-x').onclick = () => { if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); done(); };
+    fullBtn.onclick = () => {
+      const on = !sheet.classList.contains('full');
+      sheet.classList.toggle('full', on); bg.classList.toggle('full', on);
+      fullBtn.textContent = on ? '⤡ ' + t('exitFullScreen') : '⤢ ' + t('fullScreen');
+      // En iPad y computadora además oculta las barras del navegador (si lo permite)
+      try{
+        if(on && sheet.requestFullscreen) sheet.requestFullscreen().catch(() => {});
+        else if(on && sheet.webkitRequestFullscreen) sheet.webkitRequestFullscreen();
+        else if(!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if(!on && document.webkitFullscreenElement) document.webkitExitFullscreen();
+      }catch(e){}
     };
+    // Zoom: agranda el documento dentro del recuadro y permite desplazarse
+    const frame = bg.querySelector('iframe'), zl = bg.querySelector('#pdf-z');
+    const levels = [1, 1.25, 1.5, 2, 2.5, 3]; let zi = 0;
+    const applyZoom = () => { const z = levels[zi]; frame.style.width = (z*100) + '%'; frame.style.height = (z*100) + '%'; zl.textContent = Math.round(z*100) + '%'; };
+    bg.querySelector('#pdf-zi').onclick = () => { zi = Math.min(levels.length-1, zi+1); applyZoom(); };
+    bg.querySelector('#pdf-zo').onclick = () => { zi = Math.max(0, zi-1); applyZoom(); };
     bg.querySelector('#pdf-share').onclick = async () => {
       if(navigator.canShare && navigator.canShare({ files:[file] })){
         try{ await navigator.share({ files:[file], title:name }); return; }catch(e){ if(e.name === 'AbortError') return; }
