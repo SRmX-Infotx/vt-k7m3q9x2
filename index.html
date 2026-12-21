@@ -152,19 +152,6 @@
   .wd{display:flex;gap:6px;flex-wrap:wrap}
   .wd label{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:center}
 
-  /* ============ Reporte para imprimir / PDF ============ */
-  #print{display:none}
-  @media print{
-    html,body{height:auto;overflow:visible;display:block}
-    header,main,nav,#toast,.sheet-bg{display:none!important}
-    #print{display:block;color:#000;font-size:12px}
-    #print h1{font-size:18px;margin:0 0 4px}
-    #print table{width:100%;border-collapse:collapse;margin-top:10px}
-    #print th,#print td{border:1px solid #999;padding:5px 6px;text-align:left}
-    #print th{background:#eee}
-    #print .foot{margin-top:18px;font-size:10px;color:#555}
-    @page{margin:14mm}
-  }
 </style>
 </head>
 <body>
@@ -174,7 +161,6 @@
 </header>
 <main id="view"></main>
 <nav id="nav" hidden></nav>
-<div id="print"></div>
 <div id="toast"></div>
 
 <script src="config.js"></script>
@@ -186,8 +172,11 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 const RELEASES = [
+  { v: '2.1.2', date: '2026-12-21',
+    es: ['Se retiró el "Reporte PDF" de la sección de respaldo.'],
+    en: ['The "PDF report" was removed from the backup section.'] },
   { v: '2.1.1', date: '2026-12-21',
     es: ['"Buscar actualizaciones" ahora consulta la versión publicada, avisa si ya estás al día y, si hay una nueva, la descarga sin usar copias guardadas.',
          'La app siempre pide al servidor la versión más reciente de sus archivos (sigue funcionando sin conexión).'],
@@ -324,7 +313,7 @@ const I18N = {
     cantDeletePeriod:'Este periodo tiene solicitudes registradas; no se puede eliminar.',
     confirmDelPeriod:'¿Eliminar el periodo {n}?', daysBelowUsed:'Los días no pueden ser menores a los ya usados ({n}).',
     badDates:'La fecha de vencimiento debe ser posterior al inicio del periodo.', fillAll:'Completa todos los campos.',
-    backup:'Respaldo y reporte', backupHint:'Tus datos solo se guardan en este dispositivo. Exporta un respaldo para no perderlos o para continuar en otro dispositivo.',
+    backup:'Respaldo', backupHint:'Tus datos solo se guardan en este dispositivo. Exporta un respaldo para no perderlos o para continuar en otro dispositivo.',
     exportBackup:'Exportar respaldo', importBackup:'Abrir respaldo', printReport:'Reporte PDF',
     confirmImport:'Esto reemplazará los datos actuales por los del respaldo. ¿Continuar?', importOk:'Respaldo cargado', importBad:'El archivo no es un respaldo válido.',
     resetAll:'Borrar todos los datos', confirmReset1:'¿Borrar TODOS los datos de vacaciones de este dispositivo?', confirmReset2:'Confirma de nuevo. Te recomendamos exportar un respaldo antes.',
@@ -411,7 +400,7 @@ const I18N = {
     cantDeletePeriod:'This period has requests; it cannot be deleted.',
     confirmDelPeriod:'Delete period {n}?', daysBelowUsed:'Days cannot be lower than days already used ({n}).',
     badDates:'Expiration must be after the period start.', fillAll:'Fill in all fields.',
-    backup:'Backup and report', backupHint:'Your data is stored only on this device. Export a backup so you don\'t lose it, or to continue on another device.',
+    backup:'Backup', backupHint:'Your data is stored only on this device. Export a backup so you don\'t lose it, or to continue on another device.',
     exportBackup:'Export backup', importBackup:'Open backup', printReport:'PDF report',
     confirmImport:'This will replace current data with the backup. Continue?', importOk:'Backup loaded', importBad:'The file is not a valid backup.',
     resetAll:'Delete all data', confirmReset1:'Delete ALL vacation data from this device?', confirmReset2:'Confirm again. We recommend exporting a backup first.',
@@ -1130,7 +1119,6 @@ function viewSettings(v){
       <button class="btn block" id="c-exp">${t('exportBackup')}</button>
       <button class="btn block ghost" id="c-imp">${t('importBackup')}</button>
       <input type="file" id="c-file" accept="application/json,.json" hidden>
-      <button class="btn block ghost" id="c-print">${t('printReport')}</button>
     </div>
 
     <h2>${t('about')}</h2>
@@ -1175,7 +1163,6 @@ function viewSettings(v){
   $('#c-exp').onclick = exportBackup;
   $('#c-imp').onclick = () => $('#c-file').click();
   $('#c-file').onchange = importBackup;
-  $('#c-print').onclick = printReport;
   $('#c-upd').onclick = checkUpdates;
 }
 
@@ -1561,19 +1548,6 @@ function importBackup(e){
     syncAccruals(); tab = 'home'; render(); toast(t('importOk'));
   };
   rd.readAsText(f); e.target.value = '';
-}
-function printReport(){
-  const pName = id => (S.periods.find(p => p.id === id) || {}).label || '—';
-  const reqs = [...S.requests].sort((a,b) => a.start.localeCompare(b.start));
-  $('#print').innerHTML = `
-    <h1>${t('reportTitle')}</h1>
-    <div><b>${t('name')}:</b> ${esc(S.profile.name)} &nbsp; <b>${t('empId')}:</b> ${esc(S.profile.empId)}</div>
-    <table><thead><tr><th>${t('period')}</th><th>${t('total')}</th><th>${t('used')}</th><th>${t('remaining')}</th><th>${t('expiration')}</th></tr></thead>
-    <tbody>${S.periods.map(p => `<tr><td>${esc(p.label)}</td><td>${num(p.days)}</td><td>${num(usedIn(p.id) + (p.priorUsed || 0))}</td><td>${num(Math.max(0,balance(p)))}</td><td>${fmt(p.expires)} — ${esc(countdownText(p))}</td></tr>`).join('')}</tbody></table>
-    <table><thead><tr><th>${t('request')}</th><th>${t('absType')}</th><th>${t('dates')}</th><th>${t('days')}</th><th>${t('status')}</th><th>${t('deductedFrom')}</th><th>${t('note')}</th></tr></thead>
-    <tbody>${reqs.map(r => `<tr><td>${esc(reqName(r))}</td><td>${esc(typeName(typeOf(r)))}</td><td>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}</td><td>${num(r.days)}</td><td>${t(r.status)}</td><td>${r.alloc.map(a => esc(pName(a.pid))+' ('+num(a.days)+')').join(', ')}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>
-    <div class="foot">${t('generated')} ${fmt(today())} ${new Date().toTimeString().slice(0,5)} · ${t('appTitle')} v${APP_VERSION}</div>`;
-  window.print();
 }
 // Consulta la versión publicada (sin copias guardadas) y, si es distinta, actualiza la app
 async function checkUpdates(){
