@@ -186,8 +186,13 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 const RELEASES = [
+  { v: '2.1.1', date: '2026-12-21',
+    es: ['"Buscar actualizaciones" ahora consulta la versión publicada, avisa si ya estás al día y, si hay una nueva, la descarga sin usar copias guardadas.',
+         'La app siempre pide al servidor la versión más reciente de sus archivos (sigue funcionando sin conexión).'],
+    en: ['"Check for updates" now checks the published version, tells you if you are up to date and, if there is a new one, downloads it without using stored copies.',
+         'The app always asks the server for the latest version of its files (it still works offline).'] },
   { v: '2.1.0', date: '2026-12-21',
     es: ['Ajuste inicial del saldo: si ya usaste días antes de empezar a usar la app, escribe cuántos te quedan hoy y la diferencia se descuenta de los periodos que vencen primero.',
          'El ajuste se puede hacer en la configuración inicial o una sola vez en Ajustes.'],
@@ -349,6 +354,8 @@ const I18N = {
     adjTooHigh:'No puede ser mayor que los días calculados ({n}).', adjDone:'Ajuste inicial del {d}: {u} días usados antes de la app.',
     adjNoNeed:'Sin cambios: el saldo ya coincide.', priorUsed:'Usados antes de la app: {n}', adjHomeHint:'¿Tu saldo no coincide con el de RH? Ajústalo una vez en Ajustes → Periodos.',
     adjSetupLbl:'Días que te quedan hoy según RH (opcional)', adjSetupHint:'Déjalo vacío si no has usado días de tu periodo actual.',
+    checkingUpdates:'Buscando actualizaciones…', upToDate:'Ya tienes la versión más reciente ({v}).',
+    updating:'Actualizando a la versión {v}…', updateOffline:'Sin conexión: no se pudo buscar actualizaciones.', updated:'App actualizada a la versión {v}.',
     tabCalendar:'Calendario', absType:'Tipo de ausencia', allTypes:'Todos los tipos', workdaysCount:'Días hábiles',
     confirmAbsence:'¿Registrar {type} del {a} al {b} ({n} días hábiles)?',
     sendApproval:'Enviar a aprobación', mailTo:'Para', subject:'Asunto', sharePdf:'Compartir PDF', openMail:'Abrir correo (sin adjunto)',
@@ -434,6 +441,8 @@ const I18N = {
     adjTooHigh:'It cannot be higher than the calculated days ({n}).', adjDone:'Initial adjustment on {d}: {u} days used before the app.',
     adjNoNeed:'No changes: the balance already matches.', priorUsed:'Used before the app: {n}', adjHomeHint:'Does your balance not match HR? Adjust it once in Settings → Periods.',
     adjSetupLbl:'Days you have left today per HR (optional)', adjSetupHint:'Leave it empty if you have not used days from your current period.',
+    checkingUpdates:'Checking for updates…', upToDate:'You already have the latest version ({v}).',
+    updating:'Updating to version {v}…', updateOffline:'Offline: could not check for updates.', updated:'App updated to version {v}.',
     tabCalendar:'Calendar', absType:'Absence type', allTypes:'All types', workdaysCount:'Working days',
     confirmAbsence:'Register {type} from {a} to {b} ({n} working days)?',
     sendApproval:'Send for approval', mailTo:'To', subject:'Subject', sharePdf:'Share PDF', openMail:'Open email (no attachment)',
@@ -1566,18 +1575,50 @@ function printReport(){
     <div class="foot">${t('generated')} ${fmt(today())} ${new Date().toTimeString().slice(0,5)} · ${t('appTitle')} v${APP_VERSION}</div>`;
   window.print();
 }
+// Consulta la versión publicada (sin copias guardadas) y, si es distinta, actualiza la app
 async function checkUpdates(){
+  const btn = $('#c-upd'); if(btn) btn.disabled = true;
+  toast(t('checkingUpdates'));
+  let latest = null;
   try{
+    const res = await fetch('index.html?check=' + Date.now(), { cache:'no-store' });
+    if(!res.ok) throw new Error(res.status);
+    const m = (await res.text()).match(/const APP_VERSION = '([^']+)'/);
+    latest = m && m[1];
+  }catch(e){ if(btn) btn.disabled = false; return toast(t('updateOffline')); }
+  if(latest === APP_VERSION){ if(btn) btn.disabled = false; return toast(t('upToDate',{v:APP_VERSION})); }
+  toast(t('updating',{v:latest || ''}));
+  try{
+    // Borra las copias guardadas y espera a que el nuevo service worker quede activo
+    if('caches' in window){ const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-    if(reg) await reg.update();
+    if(reg){ await reg.update().catch(() => {}); await waitForActivation(reg, 6000); }
   }catch(e){}
-  location.reload();
+  try{ sessionStorage.setItem('justUpdated', latest || ''); }catch(e){}
+  // Recarga con una dirección nueva para no recibir la copia guardada del navegador
+  location.replace(location.pathname + '?v=' + encodeURIComponent(latest || Date.now()));
+}
+function waitForActivation(reg, ms){
+  return new Promise(done => {
+    const sw = reg.installing || reg.waiting;
+    if(!sw) return done();
+    const timer = setTimeout(done, ms);
+    sw.addEventListener('statechange', () => { if(sw.state === 'activated'){ clearTimeout(timer); done(); } });
+  });
 }
 
 /* ---------------- Arranque ---------------- */
-if('serviceWorker' in navigator && location.protocol === 'https:'){
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(() => {});
 }
+// Después de actualizar: limpia la dirección y confirma la versión
+if(location.search) history.replaceState(null, '', location.pathname);
+try{
+  if(sessionStorage.getItem('justUpdated') !== null){
+    sessionStorage.removeItem('justUpdated');
+    setTimeout(() => toast(t('updated',{v:APP_VERSION})), 300);
+  }
+}catch(e){}
 // Refresca la cuenta regresiva al volver a la app (p. ej. al día siguiente)
 document.addEventListener('visibilitychange', () => {
   if(!document.hidden && !document.querySelector('.sheet-bg')){ syncAccruals(); render(); }

@@ -1,13 +1,13 @@
-// Service worker: red primero (para recibir actualizaciones), caché si no hay conexión.
-// Compatible con Cloudflare Access: nunca guarda redirecciones ni la página de inicio de sesión.
-const CACHE = 'vacaciones-v2.1.0';
+// Service worker: red primero (siempre pide la versión más reciente al servidor),
+// caché solo si no hay conexión. Nunca guarda redirecciones ni páginas de inicio de sesión.
+const CACHE = 'vacaciones-v2.1.1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-512.png',
                 './config.js', './pdf-form.js', './vendor/pdf-lib.min.js'];
 
 self.addEventListener('install', e => {
-  // Si Access pide iniciar sesión, la precarga falla sin romper la instalación
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(a =>
-    fetch(a, { credentials: 'include' }).then(r => { if (r.ok && r.type === 'basic') return c.put(a, r); }).catch(() => {})
+    fetch(a, { cache: 'no-cache', credentials: 'include' })
+      .then(r => { if (r.ok && r.type === 'basic') return c.put(a, r); }).catch(() => {})
   ))));
   self.skipWaiting();
 });
@@ -20,10 +20,13 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // 'no-cache' = el navegador confirma con GitHub Pages si hay una versión nueva antes de usar su copia
+  const net = req.mode === 'navigate'
+    ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(req, { cache: req.cache === 'no-store' ? 'no-store' : 'no-cache' });
   e.respondWith(
-    fetch(req).then(r => {
-      // Solo se guardan respuestas válidas del propio sitio (no redirecciones de Access)
-      if (r.ok && r.type === 'basic' && !r.redirected) {
+    net.then(r => {
+      if (r.ok && r.type === 'basic' && !r.redirected && !new URL(req.url).searchParams.has('check')) {
         const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy));
       }
       return r;
