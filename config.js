@@ -11,6 +11,31 @@ window.APP_CONFIG = {
     validityMonths: 12,   // meses de validez de cada periodo a partir del aniversario
     proportional: true    // true = los días del año en curso se acumulan día a día y se pueden solicitar
   },
+
+  // Envío a aprobación: el correo del jefe lo captura cada empleado; el de RH es el mismo para todos
+  approval: {
+    hrEmail: '',                 // p. ej. 'rh@empresa.com' (vacío = solo se envía al jefe)
+    hrName: 'Recursos Humanos'
+  },
+
+  // Días festivos que no cuentan como días hábiles
+  holidays: {
+    mexico: true,                // festivos oficiales de la Ley Federal del Trabajo (art. 74), calculados cada año
+    company: [                   // festivos propios de la empresa, cada año (formato 'MM-DD')
+      // { date: '12-31', es: 'Fin de año', en: "New Year's Eve" },
+    ]
+  },
+
+  // Tipos de ausencia. Solo los que tienen deducts: true descuentan días de vacaciones.
+  // pdf: true = genera el formato M2 VL 002.
+  absenceTypes: [
+    { id: 'vacation', es: 'Vacaciones',                 en: 'Vacation',                 color: '#0f766e', deducts: true, pdf: true },
+    { id: 'paid',     es: 'Permiso con goce de sueldo', en: 'Paid leave',               color: '#1d4ed8' },
+    { id: 'unpaid',   es: 'Permiso sin goce de sueldo', en: 'Unpaid leave',             color: '#7c3aed' },
+    { id: 'sick',     es: 'Incapacidad',                en: 'Sick leave',               color: '#be123c' },
+    { id: 'training', es: 'Capacitación',               en: 'Training',                 color: '#b45309' },
+    { id: 'other',    es: 'Otro',                       en: 'Other',                    color: '#475569' }
+  ],
   // Encabezado y textos del formato PDF de solicitud de vacaciones
   form: {
     code: 'M2 VL 002',

@@ -43,11 +43,12 @@
   .row{display:flex;gap:10px;align-items:center}
   .row.between{justify-content:space-between}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid2>*{min-width:0}
   .stack>*+*{margin-top:12px}
 
   /* ============ Formularios ============ */
   label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-  input[type=text],input[type=number],input[type=date],select,textarea{
+  input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{
     width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);
     min-height:44px;-webkit-appearance:none;appearance:none}
   input[type=date]{display:block}
@@ -92,6 +93,26 @@
   .req .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .log{font-size:12px;color:var(--muted);margin-top:8px}
 
+  /* ============ Calendario ============ */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .cal-head b{font-size:17px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-wd{font-size:11px;color:var(--muted);text-align:center;padding:2px 0}
+  .cal-d{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--card);
+    font-size:14px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:var(--text)}
+  .cal-d.empty{border:0;background:none;cursor:default}
+  .cal-d.off{color:var(--muted);background:var(--bg)}
+  .cal-d.abs{background:var(--c);border-color:var(--c);color:#fff;font-weight:650}
+  .cal-d.abs.pend{opacity:.55}
+  .cal-d.today{outline:2px solid var(--accent);outline-offset:1px}
+  .cal-d.sel{box-shadow:inset 0 0 0 3px var(--text)}
+  .cal-d .hd{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--bad);border:1px solid #fff}
+  .cal-d .od{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:16px;height:3px;border-radius:2px;background:var(--warn)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--muted);margin-top:12px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+  .tbadge{display:inline-block;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+
   /* ============ Navegación ============ */
   nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);
     display:flex;padding-bottom:var(--safe-b)}
@@ -115,7 +136,7 @@
   .sheet.wide.full{max-width:none;width:100vw;height:100vh;max-height:none;border-radius:0;
     padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
   .sheet.wide.full .pdf-wrap{margin:8px 0}
-  .sheet.wide .pdf-actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
+  .sheet.wide .pdf-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
   .sheet.wide h3{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:#222;color:#fff;
     padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
@@ -159,8 +180,26 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '2.0.0';
 const RELEASES = [
+  { v: '2.0.0', date: '2026-12-21',
+    es: ['Enviar a aprobación: comparte el PDF con asunto y mensaje listos; los correos del jefe y de RH se copian para pegarlos.',
+         'Adjuntar PDF firmado: al cargarlo, la solicitud pasa a Aprobada y el PDF queda guardado como comprobante (se incluye en el respaldo).',
+         'Nueva pestaña Calendario con vacaciones, ausencias, festivos y días no laborables.',
+         'Festivos oficiales de México precargados (y festivos de la empresa desde config.js).',
+         'Exportar al calendario (.ics) y exportar CSV para Planning.',
+         'Otros tipos de ausencia: permisos con y sin goce, incapacidad, capacitación y otros (no descuentan vacaciones).',
+         'Aviso de fuera de oficina: fechas, contacto de respaldo y mensaje en español/inglés listo para copiar.'],
+    en: ['Send for approval: share the PDF with subject and message ready; manager and HR emails are copied to paste.',
+         'Attach signed PDF: once uploaded, the request becomes Approved and the PDF is kept as proof (included in the backup).',
+         'New Calendar tab with vacations, absences, holidays and non-working days.',
+         'Official Mexican holidays preloaded (and company holidays from config.js).',
+         'Export to calendar (.ics) and export CSV for Planning.',
+         'Other absence types: paid and unpaid leave, sick leave, training and other (do not deduct vacation).',
+         'Out-of-office notice: dates, backup contact and Spanish/English message ready to copy.'] },
+  { v: '1.9.0', date: '2026-12-21',
+    es: ['Se retiró el botón "Borrar todos los datos" de Ajustes.'],
+    en: ['The "Delete all data" button was removed from Settings.'] },
   { v: '1.8.0', date: '2026-12-21',
     es: ['"Pantalla completa" abre el PDF dentro de la misma ventana de la app, sin abrir otra página.',
          'Botones de zoom (− / +) para ver el PDF más grande.'],
@@ -290,6 +329,26 @@ const I18N = {
     periodYear:'Año {n}', accruing:'Acumulando', inProgress:'en curso',
     accruedOf:'Acumulados {a} de {b} días ({p}%). Se completa el {d}.',
     accrualToday:'Hoy llevas {a} de {b} días del año en curso.', hireRequired:'La fecha de ingreso es obligatoria.', screenError:'No se pudo mostrar esta pantalla. Envía este mensaje a quien administra la app:',
+    tabCalendar:'Calendario', absType:'Tipo de ausencia', allTypes:'Todos los tipos', workdaysCount:'Días hábiles',
+    confirmAbsence:'¿Registrar {type} del {a} al {b} ({n} días hábiles)?',
+    sendApproval:'Enviar a aprobación', mailTo:'Para', subject:'Asunto', sharePdf:'Compartir PDF', openMail:'Abrir correo (sin adjunto)',
+    sendHint:'Al tocar "Compartir PDF" elige Mail u Outlook: los correos quedan copiados para pegarlos en "Para". Con "Abrir correo" tendrás que adjuntar el PDF a mano.',
+    emailsCopied:'Correos copiados: pégalos en "Para"', noManagerEmail:'Falta el correo de tu jefe. Captúralo en Ajustes (solo una vez).',
+    mailBody:'Hola {to}:\n\nTe envío mi solicitud de vacaciones del {a} al {b} ({n} días), con regreso a labores el {back}.\n\nQuedo atento a tu aprobación.\n\nSaludos,\n{name}',
+    managerEmail:'Correo del jefe directo', attachSigned:'Adjuntar PDF firmado', viewSigned:'Ver PDF firmado', replaceSigned:'Reemplazar',
+    signedSaved:'PDF firmado guardado: solicitud aprobada', signedMissing:'No se encontró el PDF firmado en este dispositivo.',
+    fileError:'No se pudo guardar el archivo.', signedFile:'PDF firmado', sent:'Enviada', signed:'Firmada',
+    addToCalendar:'Calendario', exportIcs:'Exportar al calendario (.ics)', exportCsv:'Exportar CSV para Planning',
+    icsHint:'El archivo .ics agrega las ausencias a tu calendario (iPhone, Outlook o Google). Las solicitudes pendientes y aprobadas se incluyen.',
+    holidayLbl:'Día festivo', nonWorking:'No laborable', pendingLight:'Pendiente (tono claro)', noEventsMonth:'Sin ausencias ni festivos este mes.',
+    officialHolidays:'Festivos oficiales y de la empresa ({y})', ownHolidays:'Festivos adicionales (solo en este dispositivo)',
+    oooTitle:'Aviso de fuera de oficina', oooBtn:'Aviso de fuera de oficina', oooActive:'Fuera de oficina del {a} al {b}',
+    oooIntro:'Configura los días que estarás fuera y genera el mensaje de respuesta automática para tu correo.',
+    oooFromReq:'Tomar fechas de una solicitud', contactName:'Contacto de respaldo', contactEmail:'Correo del contacto', contactPhone:'Teléfono del contacto (opcional)',
+    msgLang:'Idioma del mensaje', langBoth:'Español e inglés', message:'Mensaje de respuesta automática', resetMsg:'Restablecer mensaje',
+    copyMsg:'Copiar mensaje', copied:'Mensaje copiado', removeOoo:'Quitar aviso', oooRemoved:'Aviso eliminado', back:'Volver', viewOoo:'Ver aviso',
+    oooSteps:'En Outlook: Configuración → Correo → Respuestas automáticas. Activa las respuestas, marca "Enviar solo durante este periodo", elige las fechas y pega el mensaje.',
+    oooEvent:'Fuera de oficina', none:'—', csvDone:'CSV generado',
     weekdays:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
     dur:(m,d)=> [m?`${m} ${m===1?'mes':'meses'}`:'', d||!m?`${d} ${d===1?'día':'días'}`:''].filter(Boolean).join(' y '),
   },
@@ -349,6 +408,26 @@ const I18N = {
     periodYear:'Year {n}', accruing:'Accruing', inProgress:'in progress',
     accruedOf:'Accrued {a} of {b} days ({p}%). Completes on {d}.',
     accrualToday:'Today you have {a} of {b} days of the current year.', hireRequired:'Hire date is required.', screenError:'This screen could not be shown. Send this message to the app administrator:',
+    tabCalendar:'Calendar', absType:'Absence type', allTypes:'All types', workdaysCount:'Working days',
+    confirmAbsence:'Register {type} from {a} to {b} ({n} working days)?',
+    sendApproval:'Send for approval', mailTo:'To', subject:'Subject', sharePdf:'Share PDF', openMail:'Open email (no attachment)',
+    sendHint:'Tap "Share PDF" and choose Mail or Outlook: the emails are copied so you can paste them into "To". With "Open email" you must attach the PDF manually.',
+    emailsCopied:'Emails copied: paste them into "To"', noManagerEmail:'Your manager\'s email is missing. Enter it in Settings (only once).',
+    mailBody:'Hello {to},\n\nPlease find my vacation request from {a} to {b} ({n} days), returning to work on {back}.\n\nI look forward to your approval.\n\nBest regards,\n{name}',
+    managerEmail:'Direct manager email', attachSigned:'Attach signed PDF', viewSigned:'View signed PDF', replaceSigned:'Replace',
+    signedSaved:'Signed PDF saved: request approved', signedMissing:'The signed PDF was not found on this device.',
+    fileError:'The file could not be saved.', signedFile:'Signed PDF', sent:'Sent', signed:'Signed',
+    addToCalendar:'Calendar', exportIcs:'Export to calendar (.ics)', exportCsv:'Export CSV for Planning',
+    icsHint:'The .ics file adds the absences to your calendar (iPhone, Outlook or Google). Pending and approved requests are included.',
+    holidayLbl:'Holiday', nonWorking:'Non-working', pendingLight:'Pending (light shade)', noEventsMonth:'No absences or holidays this month.',
+    officialHolidays:'Official and company holidays ({y})', ownHolidays:'Additional holidays (this device only)',
+    oooTitle:'Out-of-office notice', oooBtn:'Out-of-office notice', oooActive:'Out of office from {a} to {b}',
+    oooIntro:'Set the days you will be away and generate the automatic reply message for your email.',
+    oooFromReq:'Use dates from a request', contactName:'Backup contact', contactEmail:'Contact email', contactPhone:'Contact phone (optional)',
+    msgLang:'Message language', langBoth:'Spanish and English', message:'Automatic reply message', resetMsg:'Reset message',
+    copyMsg:'Copy message', copied:'Message copied', removeOoo:'Remove notice', oooRemoved:'Notice removed', back:'Back', viewOoo:'View notice',
+    oooSteps:'In Outlook: Settings → Mail → Automatic replies. Turn replies on, check "Send replies only during a time period", choose the dates and paste the message.',
+    oooEvent:'Out of office', none:'—', csvDone:'CSV generated',
     weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
     dur:(m,d)=> [m?`${m} ${m===1?'month':'months'}`:'', d||!m?`${d} ${d===1?'day':'days'}`:''].filter(Boolean).join(' and '),
   }
@@ -358,7 +437,7 @@ const I18N = {
 function defaultState(){
   return {
     schema: 1,
-    profile: { name:'', empId:'', department:'', manager:'', position:'', hireDate:'', firstYearDays:null },
+    profile: { name:'', empId:'', department:'', manager:'', managerEmail:'', position:'', hireDate:'', firstYearDays:null },
     settings: { lang:'es', color:'#0f766e', workDays:[1,2,3,4,5], holidays:[], warnDays:60, logo:null },
     periods: [],     // {id, label, days, start, expires}
     requests: [],    // {id, num, start, end, half, days, note, status, alloc:[{pid,days}], log:[{status,at}]}
@@ -366,6 +445,7 @@ function defaultState(){
     setupDone: false,   // configuración inicial terminada
     accrualFrom: null,  // no se crean periodos que vencieron antes de esta fecha
     skipYears: [],      // años de antigüedad que el empleado eliminó
+    ooo: null,          // aviso de fuera de oficina {start,end,back,contact,contactEmail,contactPhone,lang,message,custom}
     lastBackup: null
   };
 }
@@ -381,6 +461,8 @@ function loadState(){
 let S = loadState();
 let tab = 'home';
 let histFilter = 'all';
+let histType = 'all';
+let calMonth = null, calSel = null;
 
 function save(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -425,26 +507,58 @@ function duration(fromIso, toIso){
   return t(y === 1 ? 'yearN' : 'yearsN', {n:y}) + ((m % 12) || d ? ' + ' + rest : '');
 }
 
-// Días laborables en un rango (según Ajustes)
-function workingDaysBetween(start, end){
-  const hol = new Set(S.settings.holidays.map(h => h.date));
-  let n = 0;
-  for(let d = parseD(start); d <= parseD(end); d.setDate(d.getDate()+1)){
-    if(S.settings.workDays.includes(d.getDay()) && !hol.has(iso(d))) n++;
+/* ---------------- Días festivos ---------------- */
+// Festivos oficiales (LFT art. 74), festivos de la empresa (config.js) y festivos propios del empleado
+const HOL = Object.assign({ mexico:true, company:[] }, CONFIG.holidays || {});
+function nthMonday(y, m, n){                       // m: 0-11
+  const first = new Date(y, m, 1), off = (8 - first.getDay()) % 7;
+  return iso(new Date(y, m, 1 + off + (n - 1) * 7));
+}
+const holidayCache = {};
+function holidaysOfYear(y){
+  if(holidayCache[y]) return holidayCache[y];
+  const list = [], add = (date, es, en, kind) => list.push({ date, es, en, kind });
+  if(HOL.mexico){
+    add(`${y}-01-01`, 'Año Nuevo', "New Year's Day", 'official');
+    add(nthMonday(y, 1, 1), 'Día de la Constitución', 'Constitution Day', 'official');
+    add(nthMonday(y, 2, 3), 'Natalicio de Benito Juárez', 'Benito Juárez Day', 'official');
+    add(`${y}-05-01`, 'Día del Trabajo', 'Labor Day', 'official');
+    add(`${y}-09-16`, 'Día de la Independencia', 'Independence Day', 'official');
+    if(y >= 2024 && (y - 2024) % 6 === 0) add(`${y}-10-01`, 'Transmisión del Poder Ejecutivo Federal', 'Presidential inauguration', 'official');
+    add(nthMonday(y, 10, 3), 'Día de la Revolución', 'Revolution Day', 'official');
+    add(`${y}-12-25`, 'Navidad', 'Christmas Day', 'official');
   }
+  (HOL.company || []).forEach(h => add(`${y}-${h.date}`, h.es || h.name || '', h.en || h.es || '', 'company'));
+  return holidayCache[y] = list.sort((a,b) => a.date.localeCompare(b.date));
+}
+function holidayOn(dateIso){
+  const own = S.settings.holidays.find(h => h.date === dateIso);
+  if(own) return { date:dateIso, es:own.name, en:own.name, kind:'own' };
+  return holidaysOfYear(+dateIso.slice(0,4)).find(h => h.date === dateIso) || null;
+}
+const holidayName = h => h ? (h[S.settings.lang] || h.es) : '';
+const isWorkday = dateIso => S.settings.workDays.includes(parseD(dateIso).getDay()) && !holidayOn(dateIso);
+
+// Días hábiles en un rango
+function workingDaysBetween(start, end){
+  let n = 0;
+  for(let d = parseD(start); d <= parseD(end); d.setDate(d.getDate()+1)) if(isWorkday(iso(d))) n++;
   return n;
 }
-
-// Primer día laborable después de una fecha (regreso a labores)
+// Primer día hábil después de una fecha (regreso a labores)
 function nextWorkday(dateIso){
-  const hol = new Set(S.settings.holidays.map(h => h.date));
   const d = parseD(dateIso);
-  for(let i = 0; i < 60; i++){
-    d.setDate(d.getDate()+1);
-    if(S.settings.workDays.includes(d.getDay()) && !hol.has(iso(d))) break;
-  }
+  for(let i = 0; i < 60; i++){ d.setDate(d.getDate()+1); if(isWorkday(iso(d))) break; }
   return iso(d);
 }
+
+/* ---------------- Tipos de ausencia ---------------- */
+const TYPES = (CONFIG.absenceTypes && CONFIG.absenceTypes.length) ? CONFIG.absenceTypes
+  : [{ id:'vacation', es:'Vacaciones', en:'Vacation', color:'#0f766e', deducts:true, pdf:true }];
+const typeOf = r => TYPES.find(x => x.id === (r.type || 'vacation')) || TYPES[0];
+const typeName = ty => ty[S.settings.lang] || ty.es || ty.id;
+const isVacation = r => !!typeOf(r).deducts;
+const typeBadge = r => { const ty = typeOf(r); return `<span class="tbadge" style="background:${ty.color}">${esc(typeName(ty))}</span>`; };
 
 /* ---------------- Días por antigüedad ---------------- */
 // Reglas del dueño del repo (config.js). Cada aniversario genera un periodo nuevo.
@@ -530,7 +644,7 @@ const balance = p => round(p.days - usedIn(p.id));
 const isExpired = (p, ref = today()) => p.expires < ref;
 const usablePeriods = refDate => S.periods.filter(p => p.expires >= refDate).sort((a,b) => a.expires.localeCompare(b.expires));
 const availableAt = refDate => round(usablePeriods(refDate).reduce((a,p) => a + Math.max(0, balance(p)), 0));
-const sumDays = status => round(S.requests.filter(r => r.status === status).reduce((a,r) => a + r.days, 0));
+const sumDays = status => round(S.requests.filter(r => r.status === status && isVacation(r)).reduce((a,r) => a + r.days, 0));
 
 // Descuenta primero de los días que vencen antes
 function allocate(days, refDate){
@@ -579,6 +693,7 @@ function openSheet(html, mount, cls = ''){
 const ICONS = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
   new:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2"/></svg>',
   history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
   settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
@@ -597,14 +712,14 @@ function render(){
 
   const nav = $('#nav');
   nav.hidden = !ready;
-  nav.innerHTML = ['home','new','history','settings'].map(k =>
+  nav.innerHTML = ['home','new','calendar','history','settings'].map(k =>
     `<button data-tab="${k}" class="${tab===k?'on':''}">${ICONS[k]}<span>${t('tab'+k[0].toUpperCase()+k.slice(1))}</span></button>`).join('');
   nav.querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0,0); });
 
   const v = $('#view');
   if(!ready) return viewSetup(v);
   try{
-    ({home:viewHome, new:viewNew, history:viewHistory, settings:viewSettings})[tab](v);
+    ({home:viewHome, new:viewNew, calendar:viewCalendar, history:viewHistory, settings:viewSettings, ooo:viewOoo})[tab](v);
   }catch(err){
     v.innerHTML = `<div class="card alert bad"><b>${t('screenError')}</b>
       <pre class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(tab + ' · v' + APP_VERSION + '\n' + (err && (err.stack || err.message) || err))}</pre></div>`;
@@ -623,6 +738,7 @@ function viewSetup(v){
       <div><label class="f">${t('empId')}</label><input type="text" id="s-id" value="${esc(S.profile.empId)}" placeholder="SR1" autocapitalize="characters"></div>
       <div><label class="f">${t('department')}</label><input type="text" id="s-dep" value="${esc(S.profile.department || 'Soporte Técnico')}"></div>
       <div><label class="f">${t('manager')}</label><input type="text" id="s-man" value="${esc(S.profile.manager)}"></div>
+      <div><label class="f">${t('managerEmail')}</label><input type="email" id="s-mail" value="${esc(S.profile.managerEmail)}" autocapitalize="off" inputmode="email"></div>
       <div class="grid2">
         <div><label class="f">${t('position')}</label><input type="text" id="s-pos" value="${esc(S.profile.position || 'Soporte Técnico')}"></div>
         <div><label class="f">${t('hireDate')}</label><input type="date" id="s-hire" value="${esc(S.profile.hireDate)}"></div>
@@ -652,7 +768,7 @@ function viewSetup(v){
   $('#s-lang').value = S.settings.lang;
   $('#s-lang').onchange = e => {
     Object.assign(S.profile, { name:$('#s-name').value, empId:$('#s-id').value, department:$('#s-dep').value,
-                               manager:$('#s-man').value, position:$('#s-pos').value });
+                               manager:$('#s-man').value, managerEmail:$('#s-mail').value, position:$('#s-pos').value });
     S.settings.lang = e.target.value; save(); render();
   };
   $('#s-go').onclick = () => {
@@ -662,7 +778,7 @@ function viewSetup(v){
     if(hire.value > today()) return toast(t('badDates'));
     if(!confirm(t('confirmSetup'))) return;
     S.profile = { name, empId:id, department:$('#s-dep').value.trim(), manager:$('#s-man').value.trim(),
-                  position:$('#s-pos').value.trim(), hireDate:hire.value, firstYearDays:round(+first.value) };
+                  managerEmail:$('#s-mail').value.trim(), position:$('#s-pos').value.trim(), hireDate:hire.value, firstYearDays:round(+first.value) };
     S.setupDone = true; S.accrualFrom = today(); S.periods = []; S.skipYears = [];
     syncAccruals();
     const n = completedYears(), cur = S.periods.find(p => p.year === n);
@@ -729,10 +845,20 @@ function viewHome(v){
     </div>
     ${alert}
     ${annivCard()}
+    ${oooCard()}
     <button class="btn block" id="h-new">＋ ${t('newReq')}</button>
+    ${S.ooo ? '' : `<button class="btn block ghost" id="h-ooo" style="margin-top:10px">✈️ ${t('oooBtn')}</button>`}
     <h2>${t('periods')}</h2>
     ${sorted.map(periodCard).join('')}`;
   $('#h-new').onclick = () => { tab = 'new'; render(); };
+  if($('#h-ooo')) $('#h-ooo').onclick = () => { tab = 'ooo'; render(); window.scrollTo(0,0); };
+  if($('#h-ooo2')) $('#h-ooo2').onclick = () => { tab = 'ooo'; render(); window.scrollTo(0,0); };
+}
+function oooCard(){
+  const o = S.ooo; if(!o || !o.start || o.end < today()) return '';
+  return `<div class="card alert" style="border-left-color:var(--warn)">
+    <div class="row between"><h3 style="margin:0">✈️ ${t('oooTitle')}</h3><button class="btn sm ghost" id="h-ooo2">${t('viewOoo')}</button></div>
+    <div style="margin-top:6px">${t('oooActive',{a:fmt(o.start), b:fmt(o.end)})}</div></div>`;
 }
 
 /* ---------------- Vista: nueva solicitud ---------------- */
@@ -741,21 +867,25 @@ function viewNew(v){
   v.innerHTML = `
     <h2>${t('newReq')}</h2>
     <div class="card stack">
+      <div><label class="f">${t('absType')}</label>
+        <select id="n-type">${TYPES.map(ty => `<option value="${ty.id}">${esc(typeName(ty))}</option>`).join('')}</select></div>
       <div class="grid2">
         <div><label class="f">${t('from')}</label><input type="date" id="n-start" value="${d0}"></div>
         <div><label class="f">${t('to')}</label><input type="date" id="n-end" value="${d0}"></div>
       </div>
       <div><label class="f">${t('backToWork')}</label><input type="date" id="n-back"></div>
       <label class="check" id="n-half-wrap"><input type="checkbox" id="n-half"> ${t('halfDay')}</label>
-      <div><label class="f">${t('daysToDeduct')}</label>
+      <div><label class="f" id="n-days-lbl">${t('daysToDeduct')}</label>
         <input type="number" id="n-days" inputmode="decimal" min="0.5" step="0.5">
         <div class="small muted" style="margin-top:4px">${t('calcHint')}</div></div>
       <div><label class="f">${t('note')}</label><textarea id="n-note"></textarea></div>
       <div class="small" id="n-bal"></div>
       <button class="btn block" id="n-go">${t('submit')}</button>
     </div>`;
-  const s = $('#n-start'), e = $('#n-end'), half = $('#n-half'), days = $('#n-days');
+  const s = $('#n-start'), e = $('#n-end'), half = $('#n-half'), days = $('#n-days'), typ = $('#n-type');
+  const deducts = () => !!(TYPES.find(x => x.id === typ.value) || {}).deducts;
   function recalc(fromDates){
+    $('#n-days-lbl').textContent = deducts() ? t('daysToDeduct') : t('workdaysCount');
     if(s.value && (!e.value || e.value < s.value)) e.value = s.value;
     const single = s.value && s.value === e.value;
     $('#n-half-wrap').style.display = single ? '' : 'none';
@@ -766,9 +896,9 @@ function viewNew(v){
       days.value = half.checked ? Math.min(0.5, n) : n;
     }
     const after = round(availableAt(s.value || today()) - (+days.value || 0));
-    $('#n-bal').innerHTML = `<span class="countdown ${after<0?'bad':'ok'}">${t('balanceAfter',{n:num(after)})}</span>`;
+    $('#n-bal').innerHTML = deducts() ? `<span class="countdown ${after<0?'bad':'ok'}">${t('balanceAfter',{n:num(after)})}</span>` : '';
   }
-  s.onchange = () => recalc(true); e.onchange = () => recalc(true); half.onchange = () => recalc(true);
+  s.onchange = () => recalc(true); e.onchange = () => recalc(true); half.onchange = () => recalc(true); typ.onchange = () => recalc(false);
   days.oninput = () => recalc(false);
   recalc(true);
 
@@ -777,18 +907,24 @@ function viewNew(v){
     if(!start || !end) return toast(t('fillAll'));
     if(end < start) return toast(t('invalidRange'));
     if(!(n > 0)) return toast(t('zeroDays'));
+    const ty = TYPES.find(x => x.id === typ.value) || TYPES[0];
+    const question = ty.deducts ? t('confirmReq',{n:num(n),a:fmt(start),b:fmt(end)})
+                                : t('confirmAbsence',{type:typeName(ty), n:num(n), a:fmt(start), b:fmt(end)});
     const clash = S.requests.some(r => ACTIVE.includes(r.status) && r.start <= end && r.end >= start);
-    if(clash && !confirm(t('overlap') + '\n\n' + t('confirmReq',{n:num(n),a:fmt(start),b:fmt(end)}))) return;
-    const alloc = allocate(n, start);
-    if(!alloc) return alert(t('notEnough',{n:num(availableAt(start))}));
-    if(!clash && !confirm(t('confirmReq',{n:num(n),a:fmt(start),b:fmt(end)}))) return;
+    if(clash && !confirm(t('overlap') + '\n\n' + question)) return;
+    let alloc = [];
+    if(ty.deducts){
+      alloc = allocate(n, start);
+      if(!alloc) return alert(t('notEnough',{n:num(availableAt(start))}));
+    }
+    if(!clash && !confirm(question)) return;
     S.seq += 1;
-    const r = { id:uid(), num:S.seq, start, end, back:$('#n-back').value || nextWorkday(end), half:half.checked, days:n, note:$('#n-note').value.trim(),
+    const r = { id:uid(), num:S.seq, type:ty.id, start, end, back:$('#n-back').value || nextWorkday(end), half:half.checked, days:n, note:$('#n-note').value.trim(),
                 status:'pending', alloc, log:[{status:'pending', at:new Date().toISOString()}] };
     S.requests.push(r); save();
     toast(t('reqSaved',{n:reqName(r)}));
-    tab = 'history'; histFilter = 'all'; render();
-    if(profileMissing().length === 0) openRequestPdf(r);
+    tab = 'history'; histFilter = 'all'; histType = 'all'; render();
+    if(ty.pdf && profileMissing().length === 0) openRequestPdf(r);
   };
 }
 
@@ -798,37 +934,57 @@ function setStatus(r, status){
 }
 function viewHistory(v){
   const filters = ['all','pending','approved','rejected','cancelled'];
-  const list = S.requests.filter(r => histFilter==='all' || r.status===histFilter)
+  const list = S.requests.filter(r => (histFilter === 'all' || r.status === histFilter) && (histType === 'all' || typeOf(r).id === histType))
                          .sort((a,b) => b.start.localeCompare(a.start) || b.num - a.num);
   const pName = id => (S.periods.find(p => p.id === id) || {}).label || '—';
+  const btn = (a, id, label, cls = 'ghost') => `<button class="btn sm ${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
   v.innerHTML = `
     <h2>${t('tabHistory')}</h2>
+    <select id="h-type" style="margin-bottom:10px">
+      <option value="all">${t('allTypes')}</option>
+      ${TYPES.map(ty => `<option value="${ty.id}" ${histType===ty.id?'selected':''}>${esc(typeName(ty))}</option>`).join('')}
+    </select>
     <div class="chips">${filters.map(f => `<button data-f="${f}" class="${histFilter===f?'on':''}">${t(f)}</button>`).join('')}</div>
-    ${list.length ? list.map(r => `
-      <div class="card req">
+    ${list.length ? list.map(r => {
+      const ty = typeOf(r), active = ACTIVE.includes(r.status);
+      return `
+      <div class="card req" style="border-left:5px solid ${ty.color}">
         <div class="row between"><span class="num">${t('request')} ${esc(reqName(r))}</span>${statusBadge(r.status)}</div>
+        <div style="margin-top:6px">${typeBadge(r)}</div>
         <div class="row between" style="margin-top:8px">
           <div>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}${r.half?` · ${t('halfDay')}`:''}</div>
           <div><span class="days">${num(r.days)}</span> <span class="muted small">${r.days===1?t('day'):t('days')}</span></div>
         </div>
         ${r.back?`<div class="small muted" style="margin-top:4px">${t('backToWork')}: ${fmt(r.back)}</div>`:''}
         ${r.note?`<div class="small" style="margin-top:6px">${esc(r.note)}</div>`:''}
-        <div class="small muted" style="margin-top:6px">${t('deductedFrom')}: ${r.alloc.map(a => `${esc(pName(a.pid))} (${num(a.days)})`).join(', ')}</div>
+        ${r.alloc.length ? `<div class="small muted" style="margin-top:6px">${t('deductedFrom')}: ${r.alloc.map(a => `${esc(pName(a.pid))} (${num(a.days)})`).join(', ')}</div>` : ''}
+        ${r.signed ? `<div class="small" style="margin-top:6px">📎 ${t('signedFile')}: ${esc(r.signed.name)}</div>` : ''}
         <div class="log">${r.log.map(l => `${t(l.status)} ${fmt(l.at.slice(0,10))} ${l.at.slice(11,16)}`).join(' · ')}</div>
-        ${ACTIVE.includes(r.status) ? `<div class="actions">
-          <button class="btn sm" data-a="pdf" data-id="${r.id}">📄 ${t('pdfForm')}</button>
-          ${r.status==='pending' ? `<button class="btn sm" data-a="approve" data-id="${r.id}">✓ ${t('approve')}</button>
-          <button class="btn sm ghost" data-a="reject" data-id="${r.id}">${t('reject')}</button>` : ''}
+        ${active ? `<div class="actions">
+          ${ty.pdf ? btn('pdf', r.id, '📄 ' + t('pdfForm'), '') + btn('send', r.id, '✉️ ' + t('sendApproval')) : ''}
+          ${ty.pdf ? (r.signed ? btn('viewsigned', r.id, '👁 ' + t('viewSigned')) + btn('attach', r.id, '📎 ' + t('replaceSigned'))
+                               : btn('attach', r.id, '📎 ' + t('attachSigned'))) : ''}
+          ${r.status==='pending' ? btn('approve', r.id, '✓ ' + t('approve'), '') + btn('reject', r.id, t('reject')) : ''}
+          ${btn('ics', r.id, '📅 ' + t('addToCalendar'))}
+          ${btn('ooo', r.id, '✈️ ' + t('oooBtn'))}
           <button class="btn sm ghost" style="color:var(--bad)" data-a="cancel" data-id="${r.id}">${t('cancel')}</button>
-        </div>` : ''}
-      </div>`).join('') : `<div class="card muted">${t('noRequests')}</div>`}`;
+        </div>` : (r.signed ? `<div class="actions">${btn('viewsigned', r.id, '👁 ' + t('viewSigned'))}</div>` : '')}
+      </div>`; }).join('') : `<div class="card muted">${t('noRequests')}</div>`}`;
+  $('#h-type').onchange = e => { histType = e.target.value; render(); };
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { histFilter = b.dataset.f; render(); });
   v.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const r = S.requests.find(x => x.id === b.dataset.id), n = reqName(r);
-    if(b.dataset.a === 'pdf') return openRequestPdf(r);
-    if(b.dataset.a === 'approve') return setStatus(r, 'approved');
-    if(b.dataset.a === 'reject'){ if(confirm(t('confirmReject',{n}))) setStatus(r, 'rejected'); return; }
-    if(confirm(t('confirmCancel1',{n})) && confirm(t('confirmCancel2',{n}))) setStatus(r, 'cancelled');
+    switch(b.dataset.a){
+      case 'pdf':        return openRequestPdf(r);
+      case 'send':       return openRequestPdf(r, { send:true });
+      case 'attach':     return attachSigned(r);
+      case 'viewsigned': return viewSigned(r);
+      case 'ics':        return exportIcs([r]);
+      case 'ooo':        return openOooFrom(r);
+      case 'approve':    return setStatus(r, 'approved');
+      case 'reject':     if(confirm(t('confirmReject',{n}))) setStatus(r, 'rejected'); return;
+      case 'cancel':     if(confirm(t('confirmCancel1',{n})) && confirm(t('confirmCancel2',{n}))) setStatus(r, 'cancelled'); return;
+    }
   });
 }
 
@@ -837,14 +993,15 @@ function viewHistory(v){
 function setupInfo(){
   const P = S.profile;
   const rows = [
-    ['name', P.name], ['empId', P.empId], ['department', P.department], ['manager', P.manager],
+    ['name', P.name], ['empId', P.empId], ['department', P.department], ['manager', P.manager], ['managerEmail', P.managerEmail],
     ['position', P.position], ['hireDate', P.hireDate ? fmt(P.hireDate) : ''],
     ['firstYearDays', num(+P.firstYearDays || VAC.firstYearDays)]
   ];
   return rows.map(([k, val]) => {
     if(val) return `<div class="list-line"><span class="muted small">${t(k)}</span><b style="text-align:right">${esc(val)}</b></div>`;
     if(k === 'hireDate') return '';   // la fecha de ingreso solo se captura en la configuración inicial
-    return `<div><label class="f">${t(k)}</label><input type="text" data-pf="${k}" placeholder="${t('missingField')}"></div>`;
+    const type = k === 'managerEmail' ? 'email' : 'text';
+    return `<div><label class="f">${t(k)}</label><input type="${type}" data-pf="${k}" placeholder="${t('missingField')}" autocapitalize="off"></div>`;
   }).join('');
 }
 function viewSettings(v){
@@ -888,6 +1045,10 @@ function viewSettings(v){
 
     <h2>${t('holidays')}</h2>
     <div class="card">
+      <details><summary>${t('officialHolidays',{y:new Date().getFullYear()})}</summary>
+        ${holidaysOfYear(new Date().getFullYear()).map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(holidayName(h))}</div></div>`).join('') || `<div class="muted small">${t('noHolidays')}</div>`}
+      </details>
+      <div class="small muted" style="margin:12px 0 4px">${t('ownHolidays')}</div>
       ${hols.length ? hols.map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(h.name)}</div><button class="btn sm ghost" style="color:var(--bad)" data-hd="${h.date}">${t('del')}</button></div>`).join('') : `<div class="muted small">${t('noHolidays')}</div>`}
       <div class="grid2" style="margin-top:12px"><input type="date" id="c-hdate"><input type="text" id="c-hname" placeholder="${t('holidayName')}"></div>
       <button class="btn block ghost" id="c-addh" style="margin-top:8px">＋ ${t('addHoliday')}</button>
@@ -909,7 +1070,6 @@ function viewSettings(v){
         ${RELEASES.map(r => `<div style="margin-top:8px"><b>${r.v}</b> <span class="muted small">${fmt(r.date)}</span><ul class="notes small">${r[S.settings.lang].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
       </details>
       <button class="btn block ghost" id="c-upd">${t('checkUpdates')}</button>
-      <button class="btn block danger" id="c-reset">${t('resetAll')}</button>
     </div>`;
 
   $('#c-lang').value = st.lang;
@@ -939,11 +1099,6 @@ function viewSettings(v){
   $('#c-file').onchange = importBackup;
   $('#c-print').onclick = printReport;
   $('#c-upd').onclick = checkUpdates;
-  $('#c-reset').onclick = () => {
-    if(confirm(t('confirmReset1')) && confirm(t('confirmReset2'))){
-      const lang = st.lang; S = defaultState(); S.settings.lang = lang; save(); tab = 'home'; render();
-    }
-  };
 }
 
 /* ---------------- Formato PDF de solicitud ---------------- */
@@ -963,32 +1118,42 @@ function loadLogo(file){
 
 const pdfFileName = r => `${CONFIG.form.code} ${CONFIG.form.title} ${reqName(r)}.pdf`;
 
-async function openRequestPdf(r){
+async function buildRequestFile(r){
+  const P = S.profile;
+  const bytes = await VacationPDF.build({
+    cfg: CONFIG.form, logo: S.settings.logo,
+    name: P.name, department: P.department, manager: P.manager, position: P.position,
+    hireDate: fmtDot(P.hireDate), seniority: String(yearsBetween(P.hireDate, today())),
+    contractDays: num(daysForYear(Math.max(1, yearsBetween(P.hireDate, today())))),
+    start: fmtDot(r.start), end: fmtDot(r.end), back: fmtDot(r.back || nextWorkday(r.end)),
+    days: num(r.days), note: r.note, signDate: fmtDot(today())
+  });
+  return new File([bytes], pdfFileName(r), { type:'application/pdf' });
+}
+
+// Genera el formato y lo muestra; con { send:true } abre directamente el envío a aprobación
+async function openRequestPdf(r, opts = {}){
   const missing = profileMissing();
   if(missing.length){ toast(t('completeProfile')); tab = 'settings'; render(); return; }
-  const P = S.profile;
   toast(t('generating'));
-  let bytes;
-  try{
-    bytes = await VacationPDF.build({
-      cfg: CONFIG.form, logo: S.settings.logo,
-      name: P.name, department: P.department, manager: P.manager, position: P.position,
-      hireDate: fmtDot(P.hireDate), seniority: String(yearsBetween(P.hireDate, today())),
-      contractDays: num(daysForYear(Math.max(1, yearsBetween(P.hireDate, today())))),
-      start: fmtDot(r.start), end: fmtDot(r.end), back: fmtDot(r.back || nextWorkday(r.end)),
-      days: num(r.days), note: r.note, signDate: fmtDot(today())
-    });
-  }catch(e){ alert(t('pdfError') + '\n' + e.message); return; }
-  const name = pdfFileName(r);
-  const file = new File([bytes], name, { type:'application/pdf' });
-  const url = URL.createObjectURL(file);
+  let file;
+  try{ file = await buildRequestFile(r); }
+  catch(e){ alert(t('pdfError') + '\n' + e.message); return; }
+  showPdfSheet(file, r);
+  if(opts.send) openSendSheet(r, file);
+}
+
+// Vista previa de un PDF dentro de la app (zoom, pantalla completa, compartir y, si hay solicitud, enviar)
+function showPdfSheet(file, r){
+  const name = file.name, url = URL.createObjectURL(file);
   openSheet(`
     <div class="pdf-bar"><h3 style="margin:0">${esc(name)}</h3>
       <div class="pdf-zoom"><button class="btn sm ghost" id="pdf-zo" aria-label="Zoom −">−</button><span id="pdf-z">100%</span><button class="btn sm ghost" id="pdf-zi" aria-label="Zoom +">+</button></div></div>
     <div class="pdf-wrap"><iframe src="${url}#view=FitH&zoom=page-width" title="PDF"></iframe></div>
     <div class="pdf-actions"><button class="btn ghost" id="pdf-x">${t('close')}</button>
     <button class="btn ghost" id="pdf-full">⤢ ${t('fullScreen')}</button>
-    <button class="btn" id="pdf-share">${t('share')}</button></div>`, (bg, close) => {
+    <button class="btn ${r ? 'ghost' : ''}" id="pdf-share">${t('share')}</button>
+    ${r ? `<button class="btn" id="pdf-send">✉️ ${t('sendApproval')}</button>` : ''}</div>`, (bg, close) => {
     const done = () => { close(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
     // Pantalla completa dentro de la misma ventana de la app
     const sheet = bg.querySelector('.sheet'), fullBtn = bg.querySelector('#pdf-full');
@@ -1011,39 +1176,311 @@ async function openRequestPdf(r){
     const applyZoom = () => { const z = levels[zi]; frame.style.width = (z*100) + '%'; frame.style.height = (z*100) + '%'; zl.textContent = Math.round(z*100) + '%'; };
     bg.querySelector('#pdf-zi').onclick = () => { zi = Math.min(levels.length-1, zi+1); applyZoom(); };
     bg.querySelector('#pdf-zo').onclick = () => { zi = Math.max(0, zi-1); applyZoom(); };
-    bg.querySelector('#pdf-share').onclick = async () => {
-      if(navigator.canShare && navigator.canShare({ files:[file] })){
-        try{ await navigator.share({ files:[file], title:name }); return; }catch(e){ if(e.name === 'AbortError') return; }
-      }
-      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    };
+    bg.querySelector('#pdf-share').onclick = () => shareFile(file);
+    if(r) bg.querySelector('#pdf-send').onclick = () => openSendSheet(r, file);
   }, 'wide');
 }
 
+/* ---------------- Enviar a aprobación ---------------- */
+const APPROVAL = Object.assign({ hrEmail:'', hrName:'Recursos Humanos' }, CONFIG.approval || {});
+const recipients = () => [S.profile.managerEmail, APPROVAL.hrEmail].filter(Boolean);
+const mailSubject = r => `${CONFIG.form.code} ${CONFIG.form.title} ${reqName(r)} - ${S.profile.name}`;
+const mailBody = r => t('mailBody', { to:S.profile.manager, a:fmt(r.start), b:fmt(r.end), n:num(r.days),
+                                       back:fmt(r.back || nextWorkday(r.end)), name:S.profile.name });
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  fallbackCopy(text); return Promise.resolve();
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove();
+}
+function markSent(r){ r.log.push({ status:'sent', at:new Date().toISOString() }); save(); }
+
+function openSendSheet(r, file){
+  const to = recipients();
+  openSheet(`
+    <h3>✉️ ${t('sendApproval')}</h3>
+    <div class="stack">
+      <div><label class="f">${t('mailTo')}</label>
+        ${to.length ? to.map(m => `<div><b>${esc(m)}</b></div>`).join('') : ''}
+        ${S.profile.managerEmail ? '' : `<div class="small countdown bad">${t('noManagerEmail')}</div>`}</div>
+      <div><label class="f">${t('subject')}</label><div>${esc(mailSubject(r))}</div></div>
+      <div class="small muted">${t('sendHint')}</div>
+      <button class="btn block" id="snd-share">📤 ${t('sharePdf')}</button>
+      <button class="btn block ghost" id="snd-mail">${t('openMail')}</button>
+      <button class="btn block ghost" id="snd-x">${t('close')}</button>
+    </div>`, (bg, close) => {
+    bg.querySelector('#snd-x').onclick = close;
+    bg.querySelector('#snd-share').onclick = async () => {
+      if(to.length){ copyText(to.join(', ')); toast(t('emailsCopied')); }
+      const data = { files:[file], title:mailSubject(r), text:mailBody(r) };
+      if(navigator.canShare && navigator.canShare(data)){
+        try{ await navigator.share(data); markSent(r); close(); render(); return; }
+        catch(e){ if(e.name === 'AbortError') return; }
+      }
+      // Sin menú de compartir: descarga el PDF y abre el correo
+      downloadFile(file); openMailto(r); markSent(r); close(); render();
+    };
+    bg.querySelector('#snd-mail').onclick = () => { openMailto(r); markSent(r); close(); render(); };
+  });
+}
+function openMailto(r){
+  const q = `subject=${encodeURIComponent(mailSubject(r))}&body=${encodeURIComponent(mailBody(r))}`;
+  location.href = `mailto:${recipients().map(encodeURIComponent).join(',')}?${q}`;
+}
+
+/* ---------------- PDF firmados (se guardan en el dispositivo con IndexedDB) ---------------- */
+const FileStore = (() => {
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((ok, ko) => {
+    const rq = indexedDB.open('vacationTracker', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('files');
+    rq.onsuccess = () => ok(rq.result); rq.onerror = () => { dbp = null; ko(rq.error); };
+  }));
+  const run = (mode, fn) => db().then(d => new Promise((ok, ko) => {
+    const tx = d.transaction('files', mode), rq = fn(tx.objectStore('files'));
+    tx.oncomplete = () => ok(rq.result); tx.onerror = () => ko(tx.error);
+  }));
+  return { put:(k, v) => run('readwrite', st => st.put(v, k)), get:k => run('readonly', st => st.get(k)) };
+})();
+
+function attachSigned(r){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.hidden = true;
+  document.body.appendChild(inp);
+  inp.onchange = async () => {
+    const f = inp.files[0]; inp.remove(); if(!f) return;
+    try{
+      await FileStore.put('signed:' + r.id, { name:f.name, type:f.type || 'application/pdf', data:await f.arrayBuffer() });
+      const at = new Date().toISOString();
+      r.signed = { name:f.name, size:f.size, at };
+      r.log.push({ status:'signed', at });
+      if(r.status === 'pending'){ r.status = 'approved'; r.log.push({ status:'approved', at }); }
+      save(); render(); toast(t('signedSaved'));
+    }catch(e){ alert(t('fileError') + '\n' + (e && e.message || e)); }
+  };
+  inp.click();
+}
+async function viewSigned(r){
+  const rec = await FileStore.get('signed:' + r.id).catch(() => null);
+  if(!rec) return alert(t('signedMissing'));
+  showPdfSheet(new File([rec.data], rec.name, { type:rec.type }), null);
+}
+
+/* ---------------- Compartir / descargar archivos ---------------- */
+function downloadFile(file){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function shareFile(file){
+  if(navigator.canShare && navigator.canShare({ files:[file] })){
+    try{ await navigator.share({ files:[file], title:file.name }); return true; }
+    catch(e){ if(e.name === 'AbortError') return false; }
+  }
+  downloadFile(file); return true;
+}
+
+/* ---------------- Calendario ---------------- */
+const absencesOn = d => S.requests.filter(r => ACTIVE.includes(r.status) && r.start <= d && r.end >= d);
+const locale = () => S.settings.lang === 'en' ? 'en-US' : 'es-MX';
+function viewCalendar(v){
+  calMonth = calMonth || today().slice(0,7);
+  const [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(y, m-1, 1), daysIn = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  const raw = first.toLocaleDateString(locale(), { month:'long', year:'numeric' }), title = raw[0].toUpperCase() + raw.slice(1);
+  const o = S.ooo;
+  let cells = [1,2,3,4,5,6,0].map(d => `<div class="cal-wd">${L().weekdays[d]}</div>`).join('');
+  for(let i = 0; i < lead; i++) cells += '<div class="cal-d empty"></div>';
+  for(let d = 1; d <= daysIn; d++){
+    const di = `${calMonth}-${String(d).padStart(2,'0')}`;
+    const hol = holidayOn(di), abs = absencesOn(di), r = abs[0];
+    const off = !S.settings.workDays.includes(parseD(di).getDay());
+    const cls = ['cal-d', off && 'off', r && 'abs', r && r.status === 'pending' && 'pend', di === today() && 'today', di === calSel && 'sel'].filter(Boolean).join(' ');
+    cells += `<button class="${cls}" data-d="${di}" ${r ? `style="--c:${typeOf(r).color}"` : ''}><span>${d}</span>
+      ${hol ? '<i class="hd"></i>' : ''}${o && o.start && o.start <= di && o.end >= di ? '<i class="od"></i>' : ''}</button>`;
+  }
+  // Detalle del día elegido
+  let detail = '';
+  if(calSel && calSel.startsWith(calMonth)){
+    const hol = holidayOn(calSel), abs = absencesOn(calSel);
+    detail = `<div class="card"><h3>${parseD(calSel).toLocaleDateString(locale(), { weekday:'long', day:'numeric', month:'long' })}</h3>
+      ${hol ? `<div>🎉 ${esc(holidayName(hol))}</div>` : ''}
+      ${abs.map(r => `<div style="margin-top:6px">${typeBadge(r)} ${statusBadge(r.status)} <span class="small muted">${esc(reqName(r))}</span></div>`).join('')}
+      ${!hol && !abs.length ? `<div class="muted small">${isWorkday(calSel) ? '' : t('nonWorking')}</div>` : ''}</div>`;
+  }
+  // Lista del mes
+  const monthStart = `${calMonth}-01`, monthEnd = `${calMonth}-${String(daysIn).padStart(2,'0')}`;
+  const items = [
+    ...S.requests.filter(r => ACTIVE.includes(r.status) && r.start <= monthEnd && r.end >= monthStart)
+      .map(r => ({ d:r.start, html:`<span class="tdot" style="background:${typeOf(r).color}"></span>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''} · ${esc(typeName(typeOf(r)))} ${r.status==='pending'?`<span class="small muted">(${t('pending')})</span>`:''}` })),
+    ...holidaysInRange(monthStart, monthEnd).map(h => ({ d:h.date, html:`<span class="tdot" style="background:var(--bad)"></span>${fmt(h.date)} · ${esc(holidayName(h))}` }))
+  ].sort((a,b) => a.d.localeCompare(b.d));
+  v.innerHTML = `
+    <h2>${t('tabCalendar')}</h2>
+    <div class="card">
+      <div class="cal-head"><button class="btn sm ghost" id="c-prev" aria-label="‹">‹</button><b>${esc(title)}</b>
+        <div class="row"><button class="btn sm ghost" id="c-today">${S.settings.lang==='en'?'Today':'Hoy'}</button><button class="btn sm ghost" id="c-next" aria-label="›">›</button></div></div>
+      <div class="cal-grid">${cells}</div>
+      <div class="legend">
+        ${TYPES.map(ty => `<span><i style="background:${ty.color}"></i>${esc(typeName(ty))}</span>`).join('')}
+        <span><i style="background:var(--bad);border-radius:50%"></i>${t('holidayLbl')}</span>
+        <span><i style="background:var(--warn);height:4px"></i>${t('oooEvent')}</span>
+        <span><i style="background:var(--bg);border:1px solid var(--line)"></i>${t('nonWorking')}</span>
+        <span><i style="background:#888;opacity:.55"></i>${t('pendingLight')}</span>
+      </div>
+    </div>
+    ${detail}
+    <div class="card">${items.length ? items.map(i => `<div class="list-line"><div>${i.html}</div></div>`).join('') : `<div class="muted small">${t('noEventsMonth')}</div>`}</div>
+    <div class="card stack">
+      <button class="btn block" id="c-ics">📅 ${t('exportIcs')}</button>
+      <button class="btn block ghost" id="c-csv">📊 ${t('exportCsv')}</button>
+      <div class="small muted">${t('icsHint')}</div>
+    </div>`;
+  const move = n => { const d = new Date(y, m-1+n, 1); calMonth = iso(d).slice(0,7); render(); };
+  $('#c-prev').onclick = () => move(-1); $('#c-next').onclick = () => move(1);
+  $('#c-today').onclick = () => { calMonth = today().slice(0,7); calSel = today(); render(); };
+  v.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { calSel = b.dataset.d === calSel ? null : b.dataset.d; render(); });
+  $('#c-ics').onclick = () => exportIcs(S.requests.filter(r => ACTIVE.includes(r.status)), true);
+  $('#c-csv').onclick = exportCsv;
+}
+function holidaysInRange(a, b){
+  const out = [];
+  for(let y = +a.slice(0,4); y <= +b.slice(0,4); y++) out.push(...holidaysOfYear(y).filter(h => h.date >= a && h.date <= b));
+  S.settings.holidays.filter(h => h.date >= a && h.date <= b && !out.some(x => x.date === h.date))
+    .forEach(h => out.push({ date:h.date, es:h.name, en:h.name, kind:'own' }));
+  return out;
+}
+
+/* ---------------- Exportar: calendario (.ics) y CSV para Planning ---------------- */
+const icsText = s => String(s || '').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsDate = d => d.replaceAll('-', '');
+function icsEvent(id, start, endInclusive, summary, desc){
+  const after = parseD(endInclusive); after.setDate(after.getDate() + 1);
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').slice(0,15) + 'Z';
+  return ['BEGIN:VEVENT', `UID:${id}@control-vacaciones`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${icsDate(start)}`, `DTEND;VALUE=DATE:${icsDate(iso(after))}`,
+    `SUMMARY:${icsText(summary)}`, `DESCRIPTION:${icsText(desc)}`, 'TRANSP:OPAQUE',
+    'X-MICROSOFT-CDO-BUSYSTATUS:OOF', 'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE', 'END:VEVENT'].join('\r\n');
+}
+function buildIcs(events){
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Control de Vacaciones//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+          ...events,'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+function exportIcs(reqs, all = false){
+  const ev = reqs.map(r => icsEvent(r.id, r.start, r.end, `${typeName(typeOf(r))} - ${S.profile.name}`,
+    `${reqName(r)} · ${num(r.days)} ${t('days')} · ${t(r.status)}${r.back ? ' · ' + t('backToWork') + ': ' + fmt(r.back) : ''}${r.note ? '\n' + r.note : ''}`));
+  const name = all ? `Ausencias ${S.profile.empId} ${today()}.ics` : `${reqName(reqs[0])}.ics`;
+  downloadFile(new File([buildIcs(ev)], name, { type:'text/calendar' }));
+}
+function exportCsv(){
+  const csvCell = c => `"${String(c ?? '').replace(/"/g,'""')}"`;
+  const head = [t('empId'), t('name'), t('request'), t('absType'), t('from'), t('to'), t('backToWork'), t('days'), t('status'), t('note')];
+  const rows = [...S.requests].sort((a,b) => a.start.localeCompare(b.start)).map(r =>
+    [S.profile.empId, S.profile.name, reqName(r), typeName(typeOf(r)), fmt(r.start), fmt(r.end), fmt(r.back), num(r.days), t(r.status), r.note]);
+  const csv = '\uFEFF' + [head, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+  shareFile(new File([csv], `Ausencias ${S.profile.empId} ${today()}.csv`, { type:'text/csv' }));
+}
+
+/* ---------------- Aviso de fuera de oficina ---------------- */
+const longDate = (d, lang) => parseD(d).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-MX', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+function oooMessage(o){
+  const P = S.profile, sign = `${P.name}\n${P.position} · ${P.department}`;
+  const contactEs = o.contact ? `\nPara asuntos urgentes, por favor contacta a ${o.contact}${o.contactEmail ? ` (${o.contactEmail})` : ''}${o.contactPhone ? `, tel. ${o.contactPhone}` : ''}.` : '';
+  const contactEn = o.contact ? `\nFor urgent matters, please contact ${o.contact}${o.contactEmail ? ` (${o.contactEmail})` : ''}${o.contactPhone ? `, phone ${o.contactPhone}` : ''}.` : '';
+  const es = `Gracias por tu mensaje. Estaré fuera de la oficina del ${longDate(o.start,'es')} al ${longDate(o.end,'es')} y regreso el ${longDate(o.back,'es')}. Durante este tiempo tendré acceso limitado al correo.${contactEs}\n\nSaludos,\n${sign}`;
+  const en = `Thank you for your message. I will be out of the office from ${longDate(o.start,'en')} to ${longDate(o.end,'en')}, returning on ${longDate(o.back,'en')}. During this time I will have limited access to email.${contactEn}\n\nBest regards,\n${sign}`;
+  return o.lang === 'es' ? es : o.lang === 'en' ? en : `${es}\n\n— — —\n\n${en}`;
+}
+function openOooFrom(r){
+  S.ooo = Object.assign({ lang:'both', contact:'', contactEmail:'', contactPhone:'' }, S.ooo || {},
+                        { start:r.start, end:r.end, back:r.back || nextWorkday(r.end), custom:false });
+  S.ooo.message = oooMessage(S.ooo); save();
+  tab = 'ooo'; render(); window.scrollTo(0,0);
+}
+function viewOoo(v){
+  const d0 = today();
+  const o = S.ooo || { start:d0, end:d0, back:nextWorkday(d0), lang:'both', contact:'', contactEmail:'', contactPhone:'', custom:false };
+  if(!o.message) o.message = oooMessage(o);
+  const reqs = S.requests.filter(r => ACTIVE.includes(r.status) && r.end >= d0).sort((a,b) => a.start.localeCompare(b.start));
+  v.innerHTML = `
+    <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="o-back">‹ ${t('back')}</button></div>
+    <h2>✈️ ${t('oooTitle')}</h2>
+    <div class="card stack">
+      <div class="small muted">${t('oooIntro')}</div>
+      ${reqs.length ? `<div><label class="f">${t('oooFromReq')}</label><select id="o-req"><option value="">${t('none')}</option>
+        ${reqs.map(r => `<option value="${r.id}">${esc(reqName(r))} · ${esc(typeName(typeOf(r)))} · ${fmt(r.start)} – ${fmt(r.end)}</option>`).join('')}</select></div>` : ''}
+      <div class="grid2">
+        <div><label class="f">${t('from')}</label><input type="date" id="o-start" value="${o.start}"></div>
+        <div><label class="f">${t('to')}</label><input type="date" id="o-end" value="${o.end}"></div>
+      </div>
+      <div><label class="f">${t('backToWork')}</label><input type="date" id="o-backd" value="${o.back}"></div>
+      <div><label class="f">${t('contactName')}</label><input type="text" id="o-contact" value="${esc(o.contact)}"></div>
+      <div><label class="f">${t('contactEmail')}</label><input type="email" id="o-cmail" value="${esc(o.contactEmail)}" autocapitalize="off"></div>
+      <div><label class="f">${t('contactPhone')}</label><input type="tel" id="o-cphone" value="${esc(o.contactPhone)}"></div>
+      <div><label class="f">${t('msgLang')}</label><select id="o-lang">
+        <option value="both">${t('langBoth')}</option><option value="es">Español</option><option value="en">English</option></select></div>
+      <div><label class="f">${t('message')}</label><textarea id="o-msg" style="min-height:260px">${esc(o.message)}</textarea>
+        ${o.custom ? `<button class="btn sm ghost" id="o-reset" style="margin-top:6px">${t('resetMsg')}</button>` : ''}</div>
+      <button class="btn block" id="o-copy">📋 ${t('copyMsg')}</button>
+      <button class="btn block ghost" id="o-ics">📅 ${t('addToCalendar')} (.ics)</button>
+      <div class="small muted">${t('oooSteps')}</div>
+      ${S.ooo ? `<button class="btn block ghost" style="color:var(--bad)" id="o-del">${t('removeOoo')}</button>` : ''}
+    </div>`;
+  $('#o-lang').value = o.lang || 'both';
+  const read = () => Object.assign(o, { start:$('#o-start').value, end:$('#o-end').value, back:$('#o-backd').value,
+    contact:$('#o-contact').value.trim(), contactEmail:$('#o-cmail').value.trim(), contactPhone:$('#o-cphone').value.trim(), lang:$('#o-lang').value });
+  const update = () => {
+    read();
+    if(o.end < o.start){ o.end = o.start; $('#o-end').value = o.end; }
+    if(!o.custom){ o.message = oooMessage(o); $('#o-msg').value = o.message; }
+    S.ooo = o; save();
+  };
+  ['#o-contact','#o-cmail','#o-cphone'].forEach(sel => $(sel).oninput = update);
+  ['#o-start','#o-backd','#o-lang'].forEach(sel => $(sel).onchange = update);
+  $('#o-end').onchange = () => { $('#o-backd').value = nextWorkday($('#o-end').value); update(); };
+  $('#o-msg').oninput = e => { o.message = e.target.value; if(!o.custom){ o.custom = true; } S.ooo = o; save(); };
+  $('#o-msg').onchange = () => render();
+  if($('#o-reset')) $('#o-reset').onclick = () => { o.custom = false; o.message = oooMessage(read()); S.ooo = o; save(); render(); };
+  if($('#o-req')) $('#o-req').onchange = e => { const r = S.requests.find(x => x.id === e.target.value); if(r){ S.ooo = o; openOooFrom(r); } };
+  $('#o-copy').onclick = () => { update(); copyText(o.message).then(() => toast(t('copied'))); };
+  $('#o-ics').onclick = () => { update(); downloadFile(new File([buildIcs([icsEvent('ooo-' + o.start, o.start, o.end,
+    `${t('oooEvent')} - ${S.profile.name}`, o.message)])], `${t('oooEvent')} ${o.start}.ics`, { type:'text/calendar' })); };
+  if($('#o-del')) $('#o-del').onclick = () => { S.ooo = null; save(); toast(t('oooRemoved')); tab = 'home'; render(); };
+  $('#o-back').onclick = () => { tab = 'home'; render(); };
+}
+
 /* ---------------- Respaldo, reporte y actualizaciones ---------------- */
+const abToB64 = buf => { const b = new Uint8Array(buf); let s = ''; for(let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64ToAb = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 async function exportBackup(){
   S.lastBackup = new Date().toISOString(); save();
-  const name = `Vacaciones ${S.profile.empId || ''} ${today()}.json`.replace(/\s+/g,' ');
-  const file = new File([JSON.stringify({ app:'vacation-tracker', version:APP_VERSION, exported:S.lastBackup, state:S }, null, 2)], name, { type:'application/json' });
-  if(navigator.canShare && navigator.canShare({ files:[file] })){
-    try{ await navigator.share({ files:[file], title:name }); render(); return; }
-    catch(e){ if(e.name === 'AbortError'){ render(); return; } }
+  const files = {};   // PDF firmados
+  for(const r of S.requests) if(r.signed){
+    const rec = await FileStore.get('signed:' + r.id).catch(() => null);
+    if(rec) files[r.id] = { name:rec.name, type:rec.type, b64:abToB64(rec.data) };
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const name = `Vacaciones ${S.profile.empId || ''} ${today()}.json`.replace(/\s+/g,' ');
+  const file = new File([JSON.stringify({ app:'vacation-tracker', version:APP_VERSION, exported:S.lastBackup, state:S, files }, null, 2)], name, { type:'application/json' });
+  await shareFile(file);
   render();
 }
 function importBackup(e){
   const f = e.target.files[0]; if(!f) return;
   const rd = new FileReader();
-  rd.onload = () => {
+  rd.onload = async () => {
+    let data;
     try{
-      const data = JSON.parse(rd.result);
+      data = JSON.parse(rd.result);
       const s = data.state;
       if(data.app !== 'vacation-tracker' || !s || !Array.isArray(s.periods) || !Array.isArray(s.requests)) throw 0;
-      if(!confirm(t('confirmImport'))) return;
-      localStorage.setItem(STORE_KEY, JSON.stringify(s)); S = loadState(); tab = 'home'; render(); toast(t('importOk'));
-    }catch(err){ alert(t('importBad')); }
+    }catch(err){ alert(t('importBad')); return; }
+    if(!confirm(t('confirmImport'))) return;
+    localStorage.setItem(STORE_KEY, JSON.stringify(data.state)); S = loadState();
+    for(const [id, f] of Object.entries(data.files || {})){
+      await FileStore.put('signed:' + id, { name:f.name, type:f.type, data:b64ToAb(f.b64) }).catch(() => {});
+    }
+    syncAccruals(); tab = 'home'; render(); toast(t('importOk'));
   };
   rd.readAsText(f); e.target.value = '';
 }
@@ -1055,8 +1492,8 @@ function printReport(){
     <div><b>${t('name')}:</b> ${esc(S.profile.name)} &nbsp; <b>${t('empId')}:</b> ${esc(S.profile.empId)}</div>
     <table><thead><tr><th>${t('period')}</th><th>${t('total')}</th><th>${t('used')}</th><th>${t('remaining')}</th><th>${t('expiration')}</th></tr></thead>
     <tbody>${S.periods.map(p => `<tr><td>${esc(p.label)}</td><td>${num(p.days)}</td><td>${num(usedIn(p.id))}</td><td>${num(Math.max(0,balance(p)))}</td><td>${fmt(p.expires)} — ${esc(countdownText(p))}</td></tr>`).join('')}</tbody></table>
-    <table><thead><tr><th>${t('request')}</th><th>${t('dates')}</th><th>${t('days')}</th><th>${t('status')}</th><th>${t('deductedFrom')}</th><th>${t('note')}</th></tr></thead>
-    <tbody>${reqs.map(r => `<tr><td>${esc(reqName(r))}</td><td>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}</td><td>${num(r.days)}</td><td>${t(r.status)}</td><td>${r.alloc.map(a => esc(pName(a.pid))+' ('+num(a.days)+')').join(', ')}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th>${t('request')}</th><th>${t('absType')}</th><th>${t('dates')}</th><th>${t('days')}</th><th>${t('status')}</th><th>${t('deductedFrom')}</th><th>${t('note')}</th></tr></thead>
+    <tbody>${reqs.map(r => `<tr><td>${esc(reqName(r))}</td><td>${esc(typeName(typeOf(r)))}</td><td>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}</td><td>${num(r.days)}</td><td>${t(r.status)}</td><td>${r.alloc.map(a => esc(pName(a.pid))+' ('+num(a.days)+')').join(', ')}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>
     <div class="foot">${t('generated')} ${fmt(today())} ${new Date().toTimeString().slice(0,5)} · ${t('appTitle')} v${APP_VERSION}</div>`;
   window.print();
 }
