@@ -103,6 +103,11 @@
   .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
   .sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + var(--safe-b));max-height:90vh;overflow:auto}
   @media (min-width:600px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
+  .sheet.wide{max-width:min(1100px,96vw);height:94vh;max-height:94vh;display:flex;flex-direction:column}
+  @media (max-width:599px){.sheet.wide{height:96vh;max-height:96vh;padding-top:14px}}
+  .sheet.wide iframe{flex:1;min-height:0;width:100%;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff}
+  .sheet.wide .pdf-actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
+  .sheet.wide h3{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:#222;color:#fff;
     padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
   #toast.show{opacity:1}
@@ -145,8 +150,15 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const RELEASES = [
+  { v: '1.7.0', date: '2026-12-21',
+    es: ['La vista previa del PDF ocupa casi toda la pantalla en iPad y computadora.',
+         'Nuevo botón "Pantalla completa" para ver el PDF con zoom en el visor del navegador.',
+         'En el PDF, los días por contrato se calculan con los años de antigüedad.'],
+    en: ['The PDF preview fills almost the whole screen on iPad and computer.',
+         'New "Full screen" button to view the PDF with zoom in the browser viewer.',
+         'In the PDF, contract days are calculated from years of seniority.'] },
   { v: '1.6.0', date: '2026-12-21',
     es: ['La configuración inicial se captura una sola vez; después se muestra en Ajustes solo como información.',
          'Los periodos de vacaciones ya no se pueden editar, agregar ni eliminar a mano.',
@@ -251,7 +263,7 @@ const I18N = {
     department:'Departamento', manager:'Jefe directo', position:'Cargo / Puesto', hireDate:'Fecha de ingreso',
     formData:'Datos para el formato PDF', formDataHint:'Necesarios para generar la solicitud que envías a tu jefe y a RH.',
     logo:'Logo del PDF', logoHint:'Elige el logo de la empresa (se guarda solo en este dispositivo).', chooseLogo:'Elegir logo', removeLogo:'Quitar logo',
-    backToWork:'Regreso a labores', pdfForm:'Formato PDF', share:'Compartir / Guardar', generating:'Generando PDF…',
+    fullScreen:'Pantalla completa', backToWork:'Regreso a labores', pdfForm:'Formato PDF', share:'Compartir / Guardar', generating:'Generando PDF…',
     completeProfile:'Completa los datos para el formato PDF en Ajustes.', pdfError:'No se pudo generar el PDF.',
     firstYearDays:'Días de vacaciones de tu primer año (contrato)',
     firstYearHint:'Cada aniversario se suma {n} día más. Los días se acumulan automáticamente con tu fecha de ingreso.',
@@ -310,7 +322,7 @@ const I18N = {
     department:'Department', manager:'Direct manager', position:'Position', hireDate:'Hire date',
     formData:'PDF form data', formDataHint:'Required to generate the request you send to your manager and HR.',
     logo:'PDF logo', logoHint:'Choose the company logo (stored only on this device).', chooseLogo:'Choose logo', removeLogo:'Remove logo',
-    backToWork:'Back to work', pdfForm:'PDF form', share:'Share / Save', generating:'Generating PDF…',
+    fullScreen:'Full screen', backToWork:'Back to work', pdfForm:'PDF form', share:'Share / Save', generating:'Generating PDF…',
     completeProfile:'Complete the PDF form data in Settings.', pdfError:'The PDF could not be generated.',
     firstYearDays:'Vacation days in your first year (contract)',
     firstYearHint:'Each anniversary adds {n} more day. Days accrue automatically from your hire date.',
@@ -542,9 +554,9 @@ function toast(msg){
   const el = $('#toast'); el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
-function openSheet(html, mount){
+function openSheet(html, mount, cls = ''){
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
-  bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.innerHTML = `<div class="sheet ${cls}">${html}</div>`;
   bg.addEventListener('click', e => { if(e.target === bg) bg.remove(); });
   document.body.appendChild(bg);
   mount && mount(bg, () => bg.remove());
@@ -940,7 +952,6 @@ const pdfFileName = r => `${CONFIG.form.code} ${CONFIG.form.title} ${reqName(r)}
 async function openRequestPdf(r){
   const missing = profileMissing();
   if(missing.length){ toast(t('completeProfile')); tab = 'settings'; render(); return; }
-  const period = S.periods.find(p => p.id === (r.alloc[0] || {}).pid);
   const P = S.profile;
   toast(t('generating'));
   let bytes;
@@ -949,7 +960,7 @@ async function openRequestPdf(r){
       cfg: CONFIG.form, logo: S.settings.logo,
       name: P.name, department: P.department, manager: P.manager, position: P.position,
       hireDate: fmtDot(P.hireDate), seniority: String(yearsBetween(P.hireDate, today())),
-      contractDays: period ? num(period.full || period.days) : '',
+      contractDays: num(daysForYear(Math.max(1, yearsBetween(P.hireDate, today())))),
       start: fmtDot(r.start), end: fmtDot(r.end), back: fmtDot(r.back || nextWorkday(r.end)),
       days: num(r.days), note: r.note, signDate: fmtDot(today())
     });
@@ -958,19 +969,25 @@ async function openRequestPdf(r){
   const file = new File([bytes], name, { type:'application/pdf' });
   const url = URL.createObjectURL(file);
   openSheet(`
-    <div class="row between"><h3 style="margin:0">${esc(name)}</h3></div>
-    <iframe src="${url}#view=FitH" title="PDF" style="width:100%;height:62vh;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff"></iframe>
-    <div class="row"><button class="btn ghost" id="pdf-x" style="flex:1">${t('close')}</button>
-    <button class="btn" id="pdf-share" style="flex:1">${t('share')}</button></div>`, (bg, close) => {
+    <h3 style="margin:0">${esc(name)}</h3>
+    <iframe src="${url}#view=FitH&zoom=page-width" title="PDF"></iframe>
+    <div class="pdf-actions"><button class="btn ghost" id="pdf-x">${t('close')}</button>
+    <button class="btn ghost" id="pdf-full">⤢ ${t('fullScreen')}</button>
+    <button class="btn" id="pdf-share">${t('share')}</button></div>`, (bg, close) => {
     const done = () => { close(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
     bg.querySelector('#pdf-x').onclick = done;
+    // Abre el PDF en el visor del navegador (permite zoom); si se bloquea, descarga
+    bg.querySelector('#pdf-full').onclick = () => {
+      const w = window.open(url, '_blank');
+      if(!w){ const a = document.createElement('a'); a.href = url; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); }
+    };
     bg.querySelector('#pdf-share').onclick = async () => {
       if(navigator.canShare && navigator.canShare({ files:[file] })){
         try{ await navigator.share({ files:[file], title:name }); return; }catch(e){ if(e.name === 'AbortError') return; }
       }
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     };
-  });
+  }, 'wide');
 }
 
 /* ---------------- Respaldo, reporte y actualizaciones ---------------- */
