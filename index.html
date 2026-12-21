@@ -181,8 +181,22 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.1';
 const RELEASES = [
+  { v: '2.4.1', date: '2026-12-21',
+    es: ['El último día para usar los días de cada año es la víspera del aniversario de ingreso (p. ej. 31/03 si entraste el 01/04).',
+         'El día de hoy ya cuenta en el cálculo proporcional: el último día del año tienes todos los días completos.'],
+    en: ['The last day to use each year\'s days is the day before the hire anniversary (e.g. 31/03 if you started on 01/04).',
+         'Today already counts in the proportional calculation: on the last day of the year you have all the days.'] },
+  { v: '2.4.0', date: '2026-12-21',
+    es: ['Los días ya no se acumulan de un año a otro: lo que juntas durante el año se debe usar antes de tu siguiente aniversario de ingreso o se pierde.',
+         'Los días de cada año se calculan con tu antigüedad al iniciar ese año (igual que en el formato M2 VL 002).',
+         'Las solicitudes existentes se recalculan con la nueva regla y se avisa si alguna queda sin saldo vigente.',
+         'El ajuste inicial del saldo se puede volver a hacer una vez con la nueva regla.'],
+    en: ['Days no longer carry over: what you accrue during the year must be used before your next hire anniversary or it is lost.',
+         'Each year\'s days are calculated with your seniority at the start of that year (same as in form M2 VL 002).',
+         'Existing requests are recalculated with the new rule and you are warned if any has no valid balance.',
+         'The initial balance adjustment can be done once again with the new rule.'] },
   { v: '2.3.0', date: '2026-12-21',
     es: ['Casilla "Ya activé la respuesta automática" en el aviso de fuera de oficina.',
          'Mientras no esté marcada, Inicio muestra un recordatorio (en rojo cuando faltan 2 días o menos para salir).',
@@ -360,6 +374,10 @@ const I18N = {
     confirmSetup:'Revisa tus datos. Después de comenzar no se podrán cambiar.\n\n¿Son correctos?', missingField:'Falta capturar este dato (solo se puede hacer una vez).',
     periodYear:'Año {n}', accruing:'Acumulando', inProgress:'en curso',
     accruedOf:'Acumulados {a} de {b} días ({p}%). Se completa el {d}.',
+    accruedOfNoCarry:'Acumulados {a} de {b} días de este año ({p}%). Tienes hasta el {d} para usarlos; lo que no uses se pierde.',
+    nextAnnivNoCarry:'Tienes hasta el {last} para usar los días de este año (faltan {x}). El {d} empiezas a acumular {n} días.',
+    setupPreviewNoCarry:'Antigüedad: {y}. Este año acumulas {n} días, del {a} al {b}; hoy llevas {c}. Tienes hasta el {b} para usarlos; lo que no uses se pierde.',
+    shortBalance:'⚠️ {n} días de esta solicitud no tienen saldo vigente con la regla actual.',
     accrualToday:'Hoy llevas {a} de {b} días del año en curso.', hireRequired:'La fecha de ingreso es obligatoria.', screenError:'No se pudo mostrar esta pantalla. Envía este mensaje a quien administra la app:',
     adjTitle:'Ajuste inicial del saldo', adjHint:'¿Ya usaste días antes de empezar a usar la app? Escribe cuántos días te quedan hoy según RH. La diferencia se descuenta primero de los días que vencen antes. Solo se puede hacer una vez.',
     adjAvailable:'Días que te quedan hoy (según RH)', adjBtn:'Ajustar saldo', adjCalc:'La app calcula {n} días disponibles hoy.',
@@ -450,6 +468,10 @@ const I18N = {
     confirmSetup:'Review your details. They cannot be changed after you start.\n\nAre they correct?', missingField:'This detail is missing (it can be entered only once).',
     periodYear:'Year {n}', accruing:'Accruing', inProgress:'in progress',
     accruedOf:'Accrued {a} of {b} days ({p}%). Completes on {d}.',
+    accruedOfNoCarry:'Accrued {a} of {b} days this year ({p}%). You have until {d} to use them; anything unused is lost.',
+    nextAnnivNoCarry:'You have until {last} to use this year\'s days ({x} left). On {d} you start accruing {n} days.',
+    setupPreviewNoCarry:'Seniority: {y}. This year you accrue {n} days, from {a} to {b}; today you have {c}. You have until {b} to use them; anything unused is lost.',
+    shortBalance:'⚠️ {n} days of this request have no valid balance under the current rule.',
     accrualToday:'Today you have {a} of {b} days of the current year.', hireRequired:'Hire date is required.', screenError:'This screen could not be shown. Send this message to the app administrator:',
     adjTitle:'Initial balance adjustment', adjHint:'Did you use days before starting to use the app? Enter how many days you have left today according to HR. The difference is deducted first from the days that expire sooner. This can only be done once.',
     adjAvailable:'Days you have left today (per HR)', adjBtn:'Adjust balance', adjCalc:'The app calculates {n} days available today.',
@@ -616,7 +638,7 @@ const typeBadge = r => { const ty = typeOf(r); return `<span class="tbadge" styl
 
 /* ---------------- Días por antigüedad ---------------- */
 // Reglas del dueño del repo (config.js). Cada aniversario genera un periodo nuevo.
-const VAC = Object.assign({ firstYearDays:15, yearlyIncrement:1, maxDays:null, validityMonths:12, proportional:true }, CONFIG.vacation || {});
+const VAC = Object.assign({ firstYearDays:15, yearlyIncrement:1, maxDays:null, validityMonths:12, proportional:true, carryOver:false }, CONFIG.vacation || {});
 function addMonths(s, n){
   const d = parseD(s), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n);
   d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return iso(d);
@@ -628,11 +650,30 @@ function daysForYear(k){
   if(VAC.maxDays) d = Math.min(d, VAC.maxDays);
   return round(d);
 }
+// Días del año de servicio k (del aniversario k-1 al k).
+// Sin acumulación: según la antigüedad al iniciar ese año (como en el formato M2 VL 002).
+const addDays = (d, n) => { const x = parseD(d); x.setDate(x.getDate() + n); return iso(x); };
+// Último día del año de servicio k (víspera del aniversario)
+const lastDayOfYear = k => addDays(anniversary(k), -1);
+const yearDays = k => VAC.carryOver ? daysForYear(k) : daysForYear(Math.max(1, k - 1));
 // Días proporcionales del año k en curso (se redondea hacia abajo a medios días)
 function accruedFor(k, ref = today()){
   const from = anniversary(k-1), to = anniversary(k);
-  const ratio = Math.max(0, Math.min(1, diffDays(from, ref) / Math.max(1, diffDays(from, to))));
-  return { days: Math.floor(daysForYear(k) * ratio * 2) / 2, exact: daysForYear(k) * ratio, pct: Math.floor(ratio * 100) };
+  // Cuenta el día de hoy: el primer día del año ya suma y el último día se tiene el total
+  const ratio = Math.max(0, Math.min(1, (diffDays(from, ref) + 1) / Math.max(1, diffDays(from, to))));
+  return { days: Math.floor(yearDays(k) * ratio * 2) / 2, exact: yearDays(k) * ratio, pct: Math.floor(ratio * 100) };
+}
+// Fechas y días de cada periodo según las reglas de config.js
+function periodPlan(k, n){
+  const current = k === n + 1;
+  if(VAC.carryOver){                              // con acumulación: se ganan al cumplir el año y valen validityMonths
+    const earned = anniversary(k), expires = addMonths(earned, VAC.validityMonths);
+    return current ? { start:anniversary(k-1), expires, days:accruedFor(k).days, full:yearDays(k), accruing:true }
+                   : { start:earned, expires, days:yearDays(k), full:yearDays(k), accruing:false };
+  }
+  // sin acumulación: se usan durante el mismo año y vencen en el siguiente aniversario
+  const accruing = current && VAC.proportional;
+  return { start:anniversary(k-1), expires:lastDayOfYear(k), days: accruing ? accruedFor(k).days : yearDays(k), full:yearDays(k), accruing };
 }
 function periodLabel(k){ const y = parseD(anniversary(k)).getFullYear(); return `${t('periodYear',{n:k})} · ${y-1}–${y}`; }
 function seniorityText(){
@@ -640,38 +681,52 @@ function seniorityText(){
   const rest = duration(anniversary(n), today());
   return `${t(n===1?'yearN':'yearsN',{n})}${rest.startsWith('0 ') ? '' : ' + ' + rest}`;
 }
-// Crea los periodos de cada aniversario cumplido (no duplica y respeta ediciones del empleado)
+// Crea y actualiza los periodos de cada año de servicio según las reglas
 function syncAccruals(){
   if(!S.setupDone || !S.profile.hireDate) return false;
   let changed = false;
   const n = completedYears();
-  // Años completos (k <= n) y año en curso (k = n + 1, proporcional)
   for(let k = 1; k <= n + 1; k++){
-    const inProgress = k === n + 1;
-    if(inProgress && !VAC.proportional) break;
-    const earned = anniversary(k), expires = addMonths(earned, VAC.validityMonths);
-    const days = inProgress ? accruedFor(k).days : daysForYear(k);
-    let p = S.periods.find(x => x.year === k);
-    if(p && !p.edited && p.label !== periodLabel(k)){ p.label = periodLabel(k); changed = true; }
+    if(k === n + 1 && VAC.carryOver && !VAC.proportional) break;   // con acumulación y sin proporcional: se gana al cumplir el año
+    const plan = periodPlan(k, n);
+    const p = S.periods.find(x => x.year === k);
     if(!p){
       if((S.skipYears || []).includes(k)) continue;
-      if(k < n && S.accrualFrom && expires < S.accrualFrom) continue;   // ya había vencido al empezar a usar la app
-      if(S.legacyUntil && earned <= S.legacyUntil) continue;            // cubierto por periodos capturados a mano (v1.x)
-      S.periods.push({ id:uid(), year:k, label:periodLabel(k), days, full:daysForYear(k),
-                       start: inProgress ? anniversary(k-1) : earned, expires, accruing: inProgress });
+      if(k <= n && S.accrualFrom && plan.expires < S.accrualFrom) continue;   // ya había vencido al empezar a usar la app
+      if(S.legacyUntil && anniversary(k) <= S.legacyUntil) continue;        // cubierto por periodos capturados a mano (v1.x)
+      S.periods.push(Object.assign({ id:uid(), year:k, label:periodLabel(k) }, plan));
       changed = true; continue;
     }
-    if(p.accruing && !inProgress){                    // se cumplió el aniversario: se completa el periodo
-      p.accruing = false; p.days = daysForYear(k); p.full = p.days; p.start = earned;
-      p.label = periodLabel(k); changed = true;
-    } else if(p.accruing && !p.edited){              // sigue acumulando
-      if(p.days !== days || p.full !== daysForYear(k)){ p.days = days; p.full = daysForYear(k); changed = true; }
-    } else if(!p.accruing && !p.edited && usedIn(p.id) === 0 && p.days !== daysForYear(k)){
-      p.days = daysForYear(k); p.full = p.days; changed = true;
+    // Las fechas y los días los marca la regla de la empresa
+    for(const key of ['start','expires','days','full','accruing']){
+      if(p[key] !== plan[key]){ p[key] = plan[key]; changed = true; }
     }
+    if(p.label !== periodLabel(k)){ p.label = periodLabel(k); changed = true; }
   }
   if(changed) save();
   return changed;
+}
+// Cuando cambian las reglas (config.js): recalcula periodos y vuelve a repartir las solicitudes
+function applyRules(){
+  const rules = JSON.stringify({ c:!!VAC.carryOver, p:!!VAC.proportional, m:VAC.validityMonths });
+  if(!S.setupDone || S.rules === rules) return;
+  S.rules = rules;
+  syncAccruals();
+  // El ajuste inicial del saldo se hizo con la regla anterior: se puede volver a hacer
+  if(S.balanceAdjust || S.periods.some(p => p.priorUsed)){ S.periods.forEach(p => delete p.priorUsed); S.balanceAdjust = null; }
+  reallocateRequests();
+  // Quita periodos automáticos que ya habían vencido antes de usar la app y quedaron sin solicitudes
+  S.periods = S.periods.filter(p => !p.year || !(S.accrualFrom && p.expires < S.accrualFrom) || usedIn(p.id) > 0);
+  save();
+}
+function reallocateRequests(){
+  const act = S.requests.filter(r => ACTIVE.includes(r.status) && isVacation(r)).sort((a,b) => a.start.localeCompare(b.start));
+  act.forEach(r => { r.alloc = []; delete r.short; });
+  for(const r of act){
+    const res = allocate(r.days, r.start, true);
+    r.alloc = res.alloc;
+    if(res.left > 0) r.short = res.left;
+  }
 }
 // Al cambiar la fecha de ingreso: quita periodos automáticos sin solicitudes y recalcula
 function rebuildAccruals(){
@@ -716,7 +771,7 @@ function applyBalanceAdjustment(remaining){
 const sumDays = status => round(S.requests.filter(r => r.status === status && isVacation(r)).reduce((a,r) => a + r.days, 0));
 
 // Descuenta primero de los días que vencen antes
-function allocate(days, refDate){
+function allocate(days, refDate, partial = false){
   let left = days; const alloc = [];
   for(const p of usablePeriods(refDate)){
     const b = balance(p); if(b <= 0) continue;
@@ -725,6 +780,7 @@ function allocate(days, refDate){
     left = round(left - take);
     if(left <= 0) break;
   }
+  if(partial) return { alloc, left:Math.max(0, left) };
   return left > 0 ? null : alloc;
 }
 
@@ -827,7 +883,12 @@ function viewSetup(v){
     S.profile.hireDate = hire.value; S.profile.firstYearDays = +first.value || null;
     if(!hire.value){ $('#s-preview').textContent = ''; $('#s-exp-wrap').style.display = 'none'; return; }
     const n = completedYears();
-    if(n === 0){
+    if(!VAC.carryOver){
+      // Sin acumulación: los días vencen en el siguiente aniversario (no se captura vencimiento)
+      $('#s-exp-wrap').style.display = 'none';
+      $('#s-preview').innerHTML = `<b>${t('setupPreviewNoCarry',{y:seniorityText(), n:num(yearDays(n+1)), a:fmt(anniversary(n)), b:fmt(lastDayOfYear(n+1)),
+        c:num(VAC.proportional ? accruedFor(n+1).days : yearDays(n+1))})}</b>`;
+    } else if(n === 0){
       $('#s-preview').textContent = t('setupPreviewNone',{d:fmt(anniversary(1))});
       $('#s-exp-wrap').style.display = 'none';
     } else {
@@ -835,7 +896,8 @@ function viewSetup(v){
       $('#s-exp-wrap').style.display = '';
       exp.value = addMonths(anniversary(n), VAC.validityMonths);
     }
-    const expected = round((n >= 1 ? daysForYear(n) : 0) + (VAC.proportional ? accruedFor(n + 1).days : 0));
+    const expected = VAC.carryOver ? round((n >= 1 ? daysForYear(n) : 0) + (VAC.proportional ? accruedFor(n + 1).days : 0))
+                                   : (VAC.proportional ? accruedFor(n + 1).days : yearDays(n + 1));
     $('#s-adj').placeholder = num(expected);
     $('#s-adj-hint').textContent = t('adjCalc',{n:num(expected)}) + ' ' + t('adjSetupHint');
   }
@@ -859,7 +921,8 @@ function viewSetup(v){
     S.setupDone = true; S.accrualFrom = today(); S.periods = []; S.skipYears = [];
     syncAccruals();
     const n = completedYears(), cur = S.periods.find(p => p.year === n);
-    if(cur && exp.value && exp.value > cur.start){ cur.expires = exp.value; cur.edited = true; }
+    if(VAC.carryOver && cur && exp.value && exp.value > cur.start){ cur.expires = exp.value; cur.edited = true; }
+    S.rules = JSON.stringify({ c:!!VAC.carryOver, p:!!VAC.proportional, m:VAC.validityMonths });
     if(adjRaw !== '' && adjVal < availableAt(today())) applyBalanceAdjustment(adjVal);
     save(); tab = 'home'; render();
   };
@@ -875,7 +938,7 @@ function periodCard(p){
   let accLine = '';
   if(p.accruing){
     const a = accruedFor(p.year);
-    accLine = `<div class="small" style="margin-top:6px">${t('accruedOf',{a:num(p.days), b:num(p.full), p:a.pct, d:fmt(anniversary(p.year))})}</div>
+    accLine = `<div class="small" style="margin-top:6px">${t(VAC.carryOver ? 'accruedOf' : 'accruedOfNoCarry',{a:num(p.days), b:num(p.full), p:a.pct, d:fmt(VAC.carryOver ? anniversary(p.year) : lastDayOfYear(p.year))})}</div>
       <div class="bar"><i style="width:${a.pct}%;background:var(--info)"></i></div>`;
   }
   const badge = p.accruing && st.n >= 0 ? `<span class="badge b-info">${t('accruing')}</span>` : `<span class="badge ${st.badge}">${st.label}</span>`;
@@ -894,12 +957,13 @@ function periodCard(p){
 function annivCard(){
   if(!S.profile.hireDate) return '';
   const n = completedYears(), nextD = anniversary(n+1);
-  const txt = t(n === 0 ? 'firstAnnivText' : 'nextAnnivText', { d:fmt(nextD), n:num(daysForYear(n+1)), x:duration(today(), nextD) });
+  const txt = !VAC.carryOver ? t('nextAnnivNoCarry', { d:fmt(nextD), last:fmt(lastDayOfYear(n+1)), n:num(yearDays(n+2)), x:duration(today(), lastDayOfYear(n+1)) })
+            : t(n === 0 ? 'firstAnnivText' : 'nextAnnivText', { d:fmt(nextD), n:num(daysForYear(n+1)), x:duration(today(), nextD) });
   return `<div class="card">
     <div class="row between"><h3 style="margin:0">${t('seniority')}</h3><b>${esc(seniorityText())}</b></div>
     <div class="small muted" style="margin-top:6px">${t('hireDate')}: ${fmt(S.profile.hireDate)}</div>
     <div style="margin-top:10px"><b>${t('nextAnniv')}:</b> ${txt}</div>
-    ${VAC.proportional ? `<div class="small" style="margin-top:6px">${t('accrualToday',{a:accruedFor(n+1).exact.toFixed(2), b:num(daysForYear(n+1))})}</div>` : ''}
+    ${VAC.proportional ? `<div class="small" style="margin-top:6px">${t('accrualToday',{a:accruedFor(n+1).exact.toFixed(2), b:num(yearDays(n+1))})}</div>` : ''}
   </div>`;
 }
 function viewHome(v){
@@ -1054,6 +1118,7 @@ function viewHistory(v){
         ${r.back?`<div class="small muted" style="margin-top:4px">${t('backToWork')}: ${fmt(r.back)}</div>`:''}
         ${r.note?`<div class="small" style="margin-top:6px">${esc(r.note)}</div>`:''}
         ${r.alloc.length ? `<div class="small muted" style="margin-top:6px">${t('deductedFrom')}: ${r.alloc.map(a => `${esc(pName(a.pid))} (${num(a.days)})`).join(', ')}</div>` : ''}
+        ${r.short && ACTIVE.includes(r.status) ? `<div class="small countdown bad" style="margin-top:6px">${t('shortBalance',{n:num(r.short)})}</div>` : ''}
         ${r.signed ? `<div class="small" style="margin-top:6px">📎 ${t('signedFile')}: ${esc(r.signed.name)}</div>` : ''}
         <div class="log">${r.log.map(l => `${t(l.status)} ${fmt(l.at.slice(0,10))} ${l.at.slice(11,16)}`).join(' · ')}</div>
         ${active ? `<div class="actions">
@@ -1672,6 +1737,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('error', e => toast('⚠️ ' + (e.message || 'Error')));
 migrate();
 syncAccruals();
+applyRules();
 render();
 </script>
 </body>

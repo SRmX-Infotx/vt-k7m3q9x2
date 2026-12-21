@@ -5,10 +5,11 @@
 window.APP_CONFIG = {
   // Reglas de acumulación de vacaciones por antigüedad
   vacation: {
-    firstYearDays: 15,    // días al cumplir el primer año (el empleado puede ajustarlo según su contrato)
+    firstYearDays: 15,    // días con 1 año de antigüedad (también se usan durante el primer año)
     yearlyIncrement: 1,   // días que se suman en cada aniversario
     maxDays: null,        // tope de días por año (null = sin tope)
-    validityMonths: 12,   // meses de validez de cada periodo a partir del aniversario
+    carryOver: false,     // false = los días NO se acumulan: lo del año se usa a más tardar la víspera del siguiente aniversario (p. ej. 31/03) o se pierde
+    validityMonths: 12,   // solo con carryOver: true → meses de validez a partir del aniversario
     proportional: true    // true = los días del año en curso se acumulan día a día y se pueden solicitar
   },
 
