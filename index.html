@@ -181,8 +181,13 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.1.3';
+const APP_VERSION = '2.2.0';
 const RELEASES = [
+  { v: '2.2.0', date: '2026-12-21',
+    es: ['El aviso de fuera de oficina ahora también se puede generar en alemán.',
+         'Los idiomas del mensaje se eligen con casillas: español, inglés y alemán, en cualquier combinación.'],
+    en: ['The out-of-office notice can now also be generated in German.',
+         'Message languages are chosen with checkboxes: Spanish, English and German, in any combination.'] },
   { v: '2.1.3', date: '2026-12-21',
     es: ['Las listas desplegables muestran una flecha y los campos de fecha un ícono de calendario, para indicar que tienen opciones para elegir.'],
     en: ['Drop-down lists show an arrow and date fields a calendar icon, to indicate they have options to choose from.'] },
@@ -373,7 +378,7 @@ const I18N = {
     oooTitle:'Aviso de fuera de oficina', oooBtn:'Aviso de fuera de oficina', oooActive:'Fuera de oficina del {a} al {b}',
     oooIntro:'Configura los días que estarás fuera y genera el mensaje de respuesta automática para tu correo.',
     oooFromReq:'Tomar fechas de una solicitud', contactName:'Contacto de respaldo', contactEmail:'Correo del contacto', contactPhone:'Teléfono del contacto (opcional)',
-    msgLang:'Idioma del mensaje', langBoth:'Español e inglés', message:'Mensaje de respuesta automática', resetMsg:'Restablecer mensaje',
+    msgLang:'Idiomas del mensaje', msgLangHint:'Elige uno o varios.', langBoth:'Español e inglés', message:'Mensaje de respuesta automática', resetMsg:'Restablecer mensaje',
     copyMsg:'Copiar mensaje', copied:'Mensaje copiado', removeOoo:'Quitar aviso', oooRemoved:'Aviso eliminado', back:'Volver', viewOoo:'Ver aviso',
     oooSteps:'En Outlook: Configuración → Correo → Respuestas automáticas. Activa las respuestas, marca "Enviar solo durante este periodo", elige las fechas y pega el mensaje.',
     oooEvent:'Fuera de oficina', none:'—', csvDone:'CSV generado',
@@ -460,7 +465,7 @@ const I18N = {
     oooTitle:'Out-of-office notice', oooBtn:'Out-of-office notice', oooActive:'Out of office from {a} to {b}',
     oooIntro:'Set the days you will be away and generate the automatic reply message for your email.',
     oooFromReq:'Use dates from a request', contactName:'Backup contact', contactEmail:'Contact email', contactPhone:'Contact phone (optional)',
-    msgLang:'Message language', langBoth:'Spanish and English', message:'Automatic reply message', resetMsg:'Reset message',
+    msgLang:'Message languages', msgLangHint:'Choose one or more.', langBoth:'Spanish and English', message:'Automatic reply message', resetMsg:'Reset message',
     copyMsg:'Copy message', copied:'Message copied', removeOoo:'Remove notice', oooRemoved:'Notice removed', back:'Back', viewOoo:'View notice',
     oooSteps:'In Outlook: Settings → Mail → Automatic replies. Turn replies on, check "Send replies only during a time period", choose the dates and paste the message.',
     oooEvent:'Out of office', none:'—', csvDone:'CSV generated',
@@ -1460,24 +1465,34 @@ function exportCsv(){
 }
 
 /* ---------------- Aviso de fuera de oficina ---------------- */
-const longDate = (d, lang) => parseD(d).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-MX', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+const LONG_LOCALE = { es:'es-MX', en:'en-US', de:'de-CH' };
+const longDate = (d, lang) => parseD(d).toLocaleDateString(LONG_LOCALE[lang] || 'es-MX', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
 function oooMessage(o){
   const P = S.profile, sign = `${P.name}\n${P.position} · ${P.department}`;
   const contactEs = o.contact ? `\nPara asuntos urgentes, por favor contacta a ${o.contact}${o.contactEmail ? ` (${o.contactEmail})` : ''}${o.contactPhone ? `, tel. ${o.contactPhone}` : ''}.` : '';
   const contactEn = o.contact ? `\nFor urgent matters, please contact ${o.contact}${o.contactEmail ? ` (${o.contactEmail})` : ''}${o.contactPhone ? `, phone ${o.contactPhone}` : ''}.` : '';
   const es = `Gracias por tu mensaje. Estaré fuera de la oficina del ${longDate(o.start,'es')} al ${longDate(o.end,'es')} y regreso el ${longDate(o.back,'es')}. Durante este tiempo tendré acceso limitado al correo.${contactEs}\n\nSaludos,\n${sign}`;
   const en = `Thank you for your message. I will be out of the office from ${longDate(o.start,'en')} to ${longDate(o.end,'en')}, returning on ${longDate(o.back,'en')}. During this time I will have limited access to email.${contactEn}\n\nBest regards,\n${sign}`;
-  return o.lang === 'es' ? es : o.lang === 'en' ? en : `${es}\n\n— — —\n\n${en}`;
+  const contactDe = o.contact ? `\nIn dringenden Fällen wenden Sie sich bitte an ${o.contact}${o.contactEmail ? ` (${o.contactEmail})` : ''}${o.contactPhone ? `, Tel. ${o.contactPhone}` : ''}.` : '';
+  const de = `Vielen Dank für Ihre Nachricht. Ich bin vom ${longDate(o.start,'de')} bis zum ${longDate(o.end,'de')} nicht im Büro und ab ${longDate(o.back,'de')} wieder erreichbar. In dieser Zeit habe ich nur eingeschränkten Zugriff auf meine E-Mails.${contactDe}\n\nFreundliche Grüsse\n${sign}`;
+  const texts = { es, en, de };
+  return oooLangs(o).map(l => texts[l]).join('\n\n— — —\n\n');
+}
+const OOO_LANGS = ['es', 'en', 'de'];
+function oooLangs(o){
+  if(Array.isArray(o.langs) && o.langs.length) return OOO_LANGS.filter(l => o.langs.includes(l));
+  return o.lang === 'es' ? ['es'] : o.lang === 'en' ? ['en'] : ['es', 'en'];
 }
 function openOooFrom(r){
-  S.ooo = Object.assign({ lang:'both', contact:'', contactEmail:'', contactPhone:'' }, S.ooo || {},
+  S.ooo = Object.assign({ langs:['es','en'], contact:'', contactEmail:'', contactPhone:'' }, S.ooo || {},
                         { start:r.start, end:r.end, back:r.back || nextWorkday(r.end), custom:false });
   S.ooo.message = oooMessage(S.ooo); save();
   tab = 'ooo'; render(); scrollToTop();
 }
 function viewOoo(v){
   const d0 = today();
-  const o = S.ooo || { start:d0, end:d0, back:nextWorkday(d0), lang:'both', contact:'', contactEmail:'', contactPhone:'', custom:false };
+  const o = S.ooo || { start:d0, end:d0, back:nextWorkday(d0), langs:['es','en'], contact:'', contactEmail:'', contactPhone:'', custom:false };
+  o.langs = oooLangs(o); delete o.lang;
   if(!o.message) o.message = oooMessage(o);
   const reqs = S.requests.filter(r => ACTIVE.includes(r.status) && r.end >= d0).sort((a,b) => a.start.localeCompare(b.start));
   v.innerHTML = `
@@ -1495,8 +1510,10 @@ function viewOoo(v){
       <div><label class="f">${t('contactName')}</label><input type="text" id="o-contact" value="${esc(o.contact)}"></div>
       <div><label class="f">${t('contactEmail')}</label><input type="email" id="o-cmail" value="${esc(o.contactEmail)}" autocapitalize="off"></div>
       <div><label class="f">${t('contactPhone')}</label><input type="tel" id="o-cphone" value="${esc(o.contactPhone)}"></div>
-      <div><label class="f">${t('msgLang')}</label><select id="o-lang">
-        <option value="both">${t('langBoth')}</option><option value="es">Español</option><option value="en">English</option></select></div>
+      <div><label class="f">${t('msgLang')}</label>
+        <div class="wd">${[['es','🇲🇽 Español'],['en','🇺🇸 English'],['de','🇩🇪 Deutsch']].map(([k, lbl]) =>
+          `<label><input type="checkbox" data-ol="${k}" ${o.langs.includes(k) ? 'checked' : ''}> ${lbl}</label>`).join('')}</div>
+        <div class="small muted" style="margin-top:4px">${t('msgLangHint')}</div></div>
       <div><label class="f">${t('message')}</label><textarea id="o-msg" style="min-height:260px">${esc(o.message)}</textarea>
         ${o.custom ? `<button class="btn sm ghost" id="o-reset" style="margin-top:6px">${t('resetMsg')}</button>` : ''}</div>
       <button class="btn block" id="o-copy">📋 ${t('copyMsg')}</button>
@@ -1504,9 +1521,9 @@ function viewOoo(v){
       <div class="small muted">${t('oooSteps')}</div>
       ${S.ooo ? `<button class="btn block ghost" style="color:var(--bad)" id="o-del">${t('removeOoo')}</button>` : ''}
     </div>`;
-  $('#o-lang').value = o.lang || 'both';
   const read = () => Object.assign(o, { start:$('#o-start').value, end:$('#o-end').value, back:$('#o-backd').value,
-    contact:$('#o-contact').value.trim(), contactEmail:$('#o-cmail').value.trim(), contactPhone:$('#o-cphone').value.trim(), lang:$('#o-lang').value });
+    contact:$('#o-contact').value.trim(), contactEmail:$('#o-cmail').value.trim(), contactPhone:$('#o-cphone').value.trim(),
+    langs:[...v.querySelectorAll('[data-ol]:checked')].map(c => c.dataset.ol) });
   const update = () => {
     read();
     if(o.end < o.start){ o.end = o.start; $('#o-end').value = o.end; }
@@ -1514,7 +1531,11 @@ function viewOoo(v){
     S.ooo = o; save();
   };
   ['#o-contact','#o-cmail','#o-cphone'].forEach(sel => $(sel).oninput = update);
-  ['#o-start','#o-backd','#o-lang'].forEach(sel => $(sel).onchange = update);
+  ['#o-start','#o-backd'].forEach(sel => $(sel).onchange = update);
+  v.querySelectorAll('[data-ol]').forEach(c => c.onchange = () => {
+    if(!v.querySelector('[data-ol]:checked')) c.checked = true;   // siempre al menos un idioma
+    update();
+  });
   $('#o-end').onchange = () => { $('#o-backd').value = nextWorkday($('#o-end').value); update(); };
   $('#o-msg').oninput = e => { o.message = e.target.value; if(!o.custom){ o.custom = true; } S.ooo = o; save(); };
   $('#o-msg').onchange = () => render();
