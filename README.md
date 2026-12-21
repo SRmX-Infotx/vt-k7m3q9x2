@@ -1,26 +1,23 @@
-# Control de Vacaciones (v2.4.1)
+# Time Registry
 
-App web estática para llevar el control de los días de vacaciones de cada empleado.
+App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la oficina.
 
-## Publicar en GitHub Pages
-1. Crea un repositorio privado (nombre sugerido: `vt-k7m3q9x2`) y sube todos los archivos de esta carpeta a la raíz.
-2. Settings → Pages → Deploy from a branch → `main` / root.
-3. Abre la URL en Safari y usa Compartir → "Agregar a pantalla de inicio".
-4. Comparte la dirección solo por correo o Teams.
+## Archivos
+- `index.html` — la app completa.
+- `config.js` — lo que configura el dueño del repo:
+  - `weeklyHours`: horas de trabajo a la semana.
+  - `adminCode`: huella PBKDF2 del código de administrador (desbloquea nombre e ID y restablece Face ID / huella). Para cambiar el código abre `hash.html` en el sitio, genera un código nuevo y pega el bloque aquí.
+  - `requireBiometric`: `true` para exigir Face ID / huella al registrar.
+- `hash.html` — generador del código de administrador y su huella.
+- `lib/` — librerías del PDF (jsPDF, AutoTable, pdf-lib, pdf.js) con sus licencias en `lib/LICENSES.txt`. Van dentro del repositorio para no depender de servidores externos.
+- `nfc-test.html` — prueba si unas tarjetas NFC son llaves FIDO2.
+- `sw.js`, `manifest.webmanifest`, íconos — permiten que la app funcione sin internet y se instale como app. No hay que editarlos: la copia sin conexión se renueva sola con cada versión.
+- `version.json` — versión publicada; el botón "Buscar actualizaciones" la compara con la instalada.
+- `logo.png` — (opcional) logo para la esquina del PDF.
 
-## Notas
-- Los datos se guardan solo en el dispositivo (localStorage). Usa Ajustes → Exportar respaldo.
-- `index.html` incluye `noindex, nofollow` para que la app no aparezca en buscadores.
-- `config.js` (solo el dueño del repo lo cambia):
-  - `vacation`: días del primer año, incremento anual, validez y acumulación proporcional.
-  - `approval.hrEmail`: correo de RH para "Enviar a aprobación".
-  - `holidays`: festivos oficiales de México (automáticos) y festivos propios de la empresa.
-  - `absenceTypes`: tipos de ausencia (solo los que tienen `deducts: true` descuentan vacaciones).
-  - `form`: encabezado, pie y textos del formato M2 VL 002.
-- Los PDF firmados se guardan en el dispositivo (IndexedDB) y se incluyen en el respaldo.
-- `pdf-form.js`: dibuja el formato PDF; `vendor/pdf-lib.min.js` (licencia MIT) permite generarlo sin conexión.
-- El logo no va en el repositorio: cada empleado lo elige en Ajustes.
-- Al publicar una nueva versión, sube `APP_VERSION` y agrega notas en `RELEASES` (index.html)
-  y cambia el nombre de `CACHE` en `sw.js`.
-- Para mudarla a Cloudflare más adelante, usa los archivos del paquete v1.2.0
-  (`wrangler.jsonc`, `.assetsignore` y `GUIA-CLOUDFLARE.md`).
+## Publicar una nueva versión
+1. Cambia `APP_VERSION` y agrega la nota en `RELEASE_NOTES` dentro de `index.html`.
+2. Cambia `version` en `version.json` al mismo número.
+3. Sube los cambios al repositorio.
+
+Los registros se guardan solo en el dispositivo del empleado. Para pasarlos a otro dispositivo: Ajustes → Guardar respaldo / Abrir respaldo.
