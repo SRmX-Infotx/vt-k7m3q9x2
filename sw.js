@@ -1,6 +1,6 @@
 // Service worker: red primero (siempre pide la versión más reciente al servidor),
 // caché solo si no hay conexión. Nunca guarda redirecciones ni páginas de inicio de sesión.
-const CACHE = 'vacaciones-v2.6.1';
+const CACHE = 'vacaciones-v2.6.2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-512.png',
                 './config.js', './pdf-form.js', './vendor/pdf-lib.min.js'];
 

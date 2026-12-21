@@ -215,8 +215,11 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.6.1';
+const APP_VERSION = '2.6.2';
 const RELEASES = [
+  { v: '2.6.2', date: '2026-12-22',
+    es: ['Se quitó el ícono 👋 del saludo en Inicio.'],
+    en: ['The 👋 icon was removed from the Home greeting.'] },
   { v: '2.6.1', date: '2026-12-22',
     es: ['Se quitaron los accesos rápidos de Inicio: todo el menú queda en la barra inferior.',
          'Nueva pestaña "Fuera" en la barra inferior para el aviso de fuera de oficina.'],
@@ -442,7 +445,7 @@ const I18N = {
     adjSetupLbl:'Días que te quedan hoy según RH (opcional)', adjSetupHint:'Déjalo vacío si no has usado días de tu periodo actual.',
     checkingUpdates:'Buscando actualizaciones…', upToDate:'Ya tienes la versión más reciente ({v}).',
     updating:'Actualizando a la versión {v}…', updateOffline:'Sin conexión: no se pudo buscar actualizaciones.', updated:'App actualizada a la versión {v}.',
-    hello:'Hola, {n} 👋', availableTitle:'Días disponibles', periodRange:'Periodo {a} – {b}', firstPeriodOn:'Tu primer periodo empieza el {d}',
+    hello:'Hola, {n}', availableTitle:'Días disponibles', periodRange:'Periodo {a} – {b}', firstPeriodOn:'Tu primer periodo empieza el {d}',
     expiresIn:'en {x}', hireShort:'Ingreso: {d}', expiresLbl:'Vencen', useBefore:'Usa tus {n} días antes del {d}', quickNew:'Solicitar', quickOoo:'Fuera de oficina',
     upcoming:'Próximas ausencias', noUpcoming:'No tienes ausencias próximas.',
     tabOoo:'Fuera', tabCalendar:'Calendario', absType:'Tipo de ausencia', allTypes:'Todos los tipos', workdaysCount:'Días hábiles',
@@ -543,7 +546,7 @@ const I18N = {
     adjSetupLbl:'Days you have left today per HR (optional)', adjSetupHint:'Leave it empty if you have not used days from your current period.',
     checkingUpdates:'Checking for updates…', upToDate:'You already have the latest version ({v}).',
     updating:'Updating to version {v}…', updateOffline:'Offline: could not check for updates.', updated:'App updated to version {v}.',
-    hello:'Hi, {n} 👋', availableTitle:'Available days', periodRange:'Period {a} – {b}', firstPeriodOn:'Your first period starts on {d}',
+    hello:'Hi, {n}', availableTitle:'Available days', periodRange:'Period {a} – {b}', firstPeriodOn:'Your first period starts on {d}',
     expiresIn:'in {x}', hireShort:'Hired: {d}', expiresLbl:'Expire', useBefore:'Use your {n} days before {d}', quickNew:'Request', quickOoo:'Out of office',
     upcoming:'Upcoming absences', noUpcoming:'You have no upcoming absences.',
     tabOoo:'Away', tabCalendar:'Calendar', absType:'Absence type', allTypes:'All types', workdaysCount:'Working days',

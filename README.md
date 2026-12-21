@@ -1,4 +1,4 @@
-# Control de Vacaciones (v2.6.1)
+# Control de Vacaciones (v2.6.2)
 
 App web estática para llevar el control de los días de vacaciones de cada empleado.
 
