@@ -186,8 +186,13 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.1.0';
 const RELEASES = [
+  { v: '2.1.0', date: '2026-12-21',
+    es: ['Ajuste inicial del saldo: si ya usaste días antes de empezar a usar la app, escribe cuántos te quedan hoy y la diferencia se descuenta de los periodos que vencen primero.',
+         'El ajuste se puede hacer en la configuración inicial o una sola vez en Ajustes.'],
+    en: ['Initial balance adjustment: if you used days before starting to use the app, enter how many you have left today and the difference is deducted from the periods that expire first.',
+         'The adjustment can be made during initial setup or only once in Settings.'] },
   { v: '2.0.1', date: '2026-12-21',
     es: ['La barra inferior queda fija abajo en iPad y iPhone: ahora solo se desplaza el contenido, no toda la página.'],
     en: ['The bottom bar stays fixed on iPad and iPhone: now only the content scrolls, not the whole page.'] },
@@ -338,6 +343,12 @@ const I18N = {
     periodYear:'Año {n}', accruing:'Acumulando', inProgress:'en curso',
     accruedOf:'Acumulados {a} de {b} días ({p}%). Se completa el {d}.',
     accrualToday:'Hoy llevas {a} de {b} días del año en curso.', hireRequired:'La fecha de ingreso es obligatoria.', screenError:'No se pudo mostrar esta pantalla. Envía este mensaje a quien administra la app:',
+    adjTitle:'Ajuste inicial del saldo', adjHint:'¿Ya usaste días antes de empezar a usar la app? Escribe cuántos días te quedan hoy según RH. La diferencia se descuenta primero de los días que vencen antes. Solo se puede hacer una vez.',
+    adjAvailable:'Días que te quedan hoy (según RH)', adjBtn:'Ajustar saldo', adjCalc:'La app calcula {n} días disponibles hoy.',
+    adjConfirm:'Se registrarán {u} días usados antes de la app y tu saldo quedará en {n} días.\n\nEste ajuste solo se puede hacer una vez. ¿Continuar?',
+    adjTooHigh:'No puede ser mayor que los días calculados ({n}).', adjDone:'Ajuste inicial del {d}: {u} días usados antes de la app.',
+    adjNoNeed:'Sin cambios: el saldo ya coincide.', priorUsed:'Usados antes de la app: {n}', adjHomeHint:'¿Tu saldo no coincide con el de RH? Ajústalo una vez en Ajustes → Periodos.',
+    adjSetupLbl:'Días que te quedan hoy según RH (opcional)', adjSetupHint:'Déjalo vacío si no has usado días de tu periodo actual.',
     tabCalendar:'Calendario', absType:'Tipo de ausencia', allTypes:'Todos los tipos', workdaysCount:'Días hábiles',
     confirmAbsence:'¿Registrar {type} del {a} al {b} ({n} días hábiles)?',
     sendApproval:'Enviar a aprobación', mailTo:'Para', subject:'Asunto', sharePdf:'Compartir PDF', openMail:'Abrir correo (sin adjunto)',
@@ -417,6 +428,12 @@ const I18N = {
     periodYear:'Year {n}', accruing:'Accruing', inProgress:'in progress',
     accruedOf:'Accrued {a} of {b} days ({p}%). Completes on {d}.',
     accrualToday:'Today you have {a} of {b} days of the current year.', hireRequired:'Hire date is required.', screenError:'This screen could not be shown. Send this message to the app administrator:',
+    adjTitle:'Initial balance adjustment', adjHint:'Did you use days before starting to use the app? Enter how many days you have left today according to HR. The difference is deducted first from the days that expire sooner. This can only be done once.',
+    adjAvailable:'Days you have left today (per HR)', adjBtn:'Adjust balance', adjCalc:'The app calculates {n} days available today.',
+    adjConfirm:'{u} days used before the app will be recorded and your balance will be {n} days.\n\nThis adjustment can only be made once. Continue?',
+    adjTooHigh:'It cannot be higher than the calculated days ({n}).', adjDone:'Initial adjustment on {d}: {u} days used before the app.',
+    adjNoNeed:'No changes: the balance already matches.', priorUsed:'Used before the app: {n}', adjHomeHint:'Does your balance not match HR? Adjust it once in Settings → Periods.',
+    adjSetupLbl:'Days you have left today per HR (optional)', adjSetupHint:'Leave it empty if you have not used days from your current period.',
     tabCalendar:'Calendar', absType:'Absence type', allTypes:'All types', workdaysCount:'Working days',
     confirmAbsence:'Register {type} from {a} to {b} ({n} working days)?',
     sendApproval:'Send for approval', mailTo:'To', subject:'Subject', sharePdf:'Share PDF', openMail:'Open email (no attachment)',
@@ -649,10 +666,25 @@ function usedIn(pid){
   return round(S.requests.filter(r => ACTIVE.includes(r.status))
     .reduce((a,r) => a + r.alloc.filter(x => x.pid === pid).reduce((b,x) => b + x.days, 0), 0));
 }
-const balance = p => round(p.days - usedIn(p.id));
+const balance = p => round(p.days - usedIn(p.id) - (p.priorUsed || 0));
 const isExpired = (p, ref = today()) => p.expires < ref;
 const usablePeriods = refDate => S.periods.filter(p => p.expires >= refDate).sort((a,b) => a.expires.localeCompare(b.expires));
 const availableAt = refDate => round(usablePeriods(refDate).reduce((a,p) => a + Math.max(0, balance(p)), 0));
+// Ajuste inicial: registra días usados antes de la app (primero en los periodos que vencen antes)
+function applyBalanceAdjustment(remaining){
+  const calc = availableAt(today());
+  let diff = round(calc - remaining);
+  if(diff <= 0) return 0;
+  const total = diff;
+  for(const p of usablePeriods(today())){
+    const take = Math.min(Math.max(0, balance(p)), diff);
+    if(take > 0){ p.priorUsed = round((p.priorUsed || 0) + take); diff = round(diff - take); }
+    if(diff <= 0) break;
+  }
+  S.balanceAdjust = { at:new Date().toISOString(), used:total, remaining };
+  save();
+  return total;
+}
 const sumDays = status => round(S.requests.filter(r => r.status === status && isVacation(r)).reduce((a,r) => a + r.days, 0));
 
 // Descuenta primero de los días que vencen antes
@@ -758,6 +790,8 @@ function viewSetup(v){
         <div class="small muted" style="margin-top:4px">${t('firstYearHint',{n:VAC.yearlyIncrement})}</div></div>
       <div id="s-preview" class="small"></div>
       <div id="s-exp-wrap"><label class="f">${t('currentExpiry')}</label><input type="date" id="s-exp"></div>
+      <div><label class="f">${t('adjSetupLbl')}</label><input type="number" id="s-adj" inputmode="decimal" min="0" step="0.5">
+        <div class="small muted" style="margin-top:4px" id="s-adj-hint">${t('adjSetupHint')}</div></div>
       <button class="btn block" id="s-go">${t('startBtn')}</button>
     </div>`;
   const hire = $('#s-hire'), first = $('#s-first'), exp = $('#s-exp');
@@ -773,6 +807,9 @@ function viewSetup(v){
       $('#s-exp-wrap').style.display = '';
       exp.value = addMonths(anniversary(n), VAC.validityMonths);
     }
+    const expected = round((n >= 1 ? daysForYear(n) : 0) + (VAC.proportional ? accruedFor(n + 1).days : 0));
+    $('#s-adj').placeholder = num(expected);
+    $('#s-adj-hint').textContent = t('adjCalc',{n:num(expected)}) + ' ' + t('adjSetupHint');
   }
   hire.onchange = preview; first.oninput = preview; preview();
   $('#s-lang').value = S.settings.lang;
@@ -786,6 +823,8 @@ function viewSetup(v){
     if(!hire.value) return toast(t('hireRequired'));
     if(!name || !id || !(+first.value > 0) || !$('#s-dep').value.trim() || !$('#s-man').value.trim() || !$('#s-pos').value.trim()) return toast(t('fillAll'));
     if(hire.value > today()) return toast(t('badDates'));
+    const adjRaw = $('#s-adj').value.trim(), adjVal = round(+adjRaw);
+    if(adjRaw !== '' && !(adjVal >= 0)) return toast(t('fillAll'));
     if(!confirm(t('confirmSetup'))) return;
     S.profile = { name, empId:id, department:$('#s-dep').value.trim(), manager:$('#s-man').value.trim(),
                   managerEmail:$('#s-mail').value.trim(), position:$('#s-pos').value.trim(), hireDate:hire.value, firstYearDays:round(+first.value) };
@@ -793,6 +832,7 @@ function viewSetup(v){
     syncAccruals();
     const n = completedYears(), cur = S.periods.find(p => p.year === n);
     if(cur && exp.value && exp.value > cur.start){ cur.expires = exp.value; cur.edited = true; }
+    if(adjRaw !== '' && adjVal < availableAt(today())) applyBalanceAdjustment(adjVal);
     save(); tab = 'home'; render();
   };
 }
@@ -802,7 +842,8 @@ function periodCard(p){
   const b = balance(p), u = round(p.days - b), st = periodState(p);
   const total = Math.max(1, diffDays(p.start, p.expires));
   const leftPct = Math.max(0, Math.min(100, st.n / total * 100));
-  const lostLine = st.n < 0 && b > 0 ? `<div class="small countdown bad">${t('lost',{n:num(b)})}</div>` : '';
+  const lostLine = (st.n < 0 && b > 0 ? `<div class="small countdown bad">${t('lost',{n:num(b)})}</div>` : '')
+    + (p.priorUsed ? `<div class="small muted">${t('priorUsed',{n:num(p.priorUsed)})}</div>` : '');
   let accLine = '';
   if(p.accruing){
     const a = accruedFor(p.year);
@@ -859,6 +900,7 @@ function viewHome(v){
     <button class="btn block" id="h-new">＋ ${t('newReq')}</button>
     ${S.ooo ? '' : `<button class="btn block ghost" id="h-ooo" style="margin-top:10px">✈️ ${t('oooBtn')}</button>`}
     <h2>${t('periods')}</h2>
+    ${!S.balanceAdjust && !S.requests.length ? `<div class="small muted" style="margin:0 4px 10px">💡 ${t('adjHomeHint')}</div>` : ''}
     ${sorted.map(periodCard).join('')}`;
   $('#h-new').onclick = () => { tab = 'new'; render(); };
   if($('#h-ooo')) $('#h-ooo').onclick = () => { tab = 'ooo'; render(); scrollToTop(); };
@@ -1046,6 +1088,15 @@ function viewSettings(v){
         ${p.accruing ? `<span class="badge b-info">${t('accruing')}</span>` : ''}
       </div>`).join('')}
     </div>
+    <div class="card stack">
+      <h3 style="margin:0">${t('adjTitle')}</h3>
+      ${S.balanceAdjust
+        ? `<div class="small">✓ ${t('adjDone',{d:fmt(S.balanceAdjust.at.slice(0,10)), u:num(S.balanceAdjust.used)})}</div>`
+        : `<div class="small muted">${t('adjHint')}</div>
+           <div class="small">${t('adjCalc',{n:num(availableAt(today()))})}</div>
+           <div><label class="f">${t('adjAvailable')}</label><input type="number" id="c-adj" inputmode="decimal" min="0" step="0.5" value="${num(availableAt(today()))}"></div>
+           <button class="btn block ghost" id="c-adj-go">${t('adjBtn')}</button>`}
+    </div>
 
     <h2>${t('workDays')}</h2>
     <div class="card">
@@ -1104,6 +1155,14 @@ function viewSettings(v){
     st.holidays = st.holidays.filter(h => h.date !== date).concat({ date, name: name || '—' }); save(); render();
   };
   v.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { st.holidays = st.holidays.filter(h => h.date !== b.dataset.hd); save(); render(); });
+  if($('#c-adj-go')) $('#c-adj-go').onclick = () => {
+    const calc = availableAt(today()), val = round(+$('#c-adj').value);
+    if(!($('#c-adj').value !== '' && val >= 0)) return toast(t('fillAll'));
+    if(val > calc) return toast(t('adjTooHigh',{n:num(calc)}));
+    if(val === calc) return toast(t('adjNoNeed'));
+    if(!confirm(t('adjConfirm',{u:num(round(calc - val)), n:num(val)}))) return;
+    applyBalanceAdjustment(val); render(); toast(t('saved'));
+  };
   $('#c-exp').onclick = exportBackup;
   $('#c-imp').onclick = () => $('#c-file').click();
   $('#c-file').onchange = importBackup;
@@ -1501,7 +1560,7 @@ function printReport(){
     <h1>${t('reportTitle')}</h1>
     <div><b>${t('name')}:</b> ${esc(S.profile.name)} &nbsp; <b>${t('empId')}:</b> ${esc(S.profile.empId)}</div>
     <table><thead><tr><th>${t('period')}</th><th>${t('total')}</th><th>${t('used')}</th><th>${t('remaining')}</th><th>${t('expiration')}</th></tr></thead>
-    <tbody>${S.periods.map(p => `<tr><td>${esc(p.label)}</td><td>${num(p.days)}</td><td>${num(usedIn(p.id))}</td><td>${num(Math.max(0,balance(p)))}</td><td>${fmt(p.expires)} — ${esc(countdownText(p))}</td></tr>`).join('')}</tbody></table>
+    <tbody>${S.periods.map(p => `<tr><td>${esc(p.label)}</td><td>${num(p.days)}</td><td>${num(usedIn(p.id) + (p.priorUsed || 0))}</td><td>${num(Math.max(0,balance(p)))}</td><td>${fmt(p.expires)} — ${esc(countdownText(p))}</td></tr>`).join('')}</tbody></table>
     <table><thead><tr><th>${t('request')}</th><th>${t('absType')}</th><th>${t('dates')}</th><th>${t('days')}</th><th>${t('status')}</th><th>${t('deductedFrom')}</th><th>${t('note')}</th></tr></thead>
     <tbody>${reqs.map(r => `<tr><td>${esc(reqName(r))}</td><td>${esc(typeName(typeOf(r)))}</td><td>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}</td><td>${num(r.days)}</td><td>${t(r.status)}</td><td>${r.alloc.map(a => esc(pName(a.pid))+' ('+num(a.days)+')').join(', ')}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>
     <div class="foot">${t('generated')} ${fmt(today())} ${new Date().toTimeString().slice(0,5)} · ${t('appTitle')} v${APP_VERSION}</div>`;

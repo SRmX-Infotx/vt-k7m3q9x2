@@ -1,6 +1,6 @@
 // Service worker: red primero (para recibir actualizaciones), caché si no hay conexión.
 // Compatible con Cloudflare Access: nunca guarda redirecciones ni la página de inicio de sesión.
-const CACHE = 'vacaciones-v2.0.1';
+const CACHE = 'vacaciones-v2.1.0';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-512.png',
                 './config.js', './pdf-form.js', './vendor/pdf-lib.min.js'];
 
