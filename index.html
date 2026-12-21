@@ -181,8 +181,15 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const RELEASES = [
+  { v: '2.3.0', date: '2026-12-21',
+    es: ['Casilla "Ya activé la respuesta automática" en el aviso de fuera de oficina.',
+         'Mientras no esté marcada, Inicio muestra un recordatorio (en rojo cuando faltan 2 días o menos para salir).',
+         'Si cambian las fechas del aviso, la casilla se desmarca para volver a activarla.'],
+    en: ['"I already turned on the automatic reply" checkbox in the out-of-office notice.',
+         'Until it is checked, Home shows a reminder (in red when 2 days or fewer remain before leaving).',
+         'If the notice dates change, the checkbox is cleared so it is turned on again.'] },
   { v: '2.2.0', date: '2026-12-21',
     es: ['El aviso de fuera de oficina ahora también se puede generar en alemán.',
          'Los idiomas del mensaje se eligen con casillas: español, inglés y alemán, en cualquier combinación.'],
@@ -381,6 +388,9 @@ const I18N = {
     msgLang:'Idiomas del mensaje', msgLangHint:'Elige uno o varios.', langBoth:'Español e inglés', message:'Mensaje de respuesta automática', resetMsg:'Restablecer mensaje',
     copyMsg:'Copiar mensaje', copied:'Mensaje copiado', removeOoo:'Quitar aviso', oooRemoved:'Aviso eliminado', back:'Volver', viewOoo:'Ver aviso',
     oooSteps:'En Outlook: Configuración → Correo → Respuestas automáticas. Activa las respuestas, marca "Enviar solo durante este periodo", elige las fechas y pega el mensaje.',
+    oooActivated:'Ya activé la respuesta automática en mi correo', oooActivatedOn:'Respuesta automática activada el {d}.',
+    oooRemind:'No olvides activar tu respuesta automática antes de salir.', oooRemindSoon:'¡Sales en {n} día(s)! Activa tu respuesta automática.',
+    oooRemindToday:'¡Hoy empieza tu ausencia! Activa tu respuesta automática.', oooMarkDone:'Ya la activé', oooDoneShort:'Respuesta automática activada',
     oooEvent:'Fuera de oficina', none:'—', csvDone:'CSV generado',
     weekdays:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
     dur:(m,d)=> [m?`${m} ${m===1?'mes':'meses'}`:'', d||!m?`${d} ${d===1?'día':'días'}`:''].filter(Boolean).join(' y '),
@@ -468,6 +478,9 @@ const I18N = {
     msgLang:'Message languages', msgLangHint:'Choose one or more.', langBoth:'Spanish and English', message:'Automatic reply message', resetMsg:'Reset message',
     copyMsg:'Copy message', copied:'Message copied', removeOoo:'Remove notice', oooRemoved:'Notice removed', back:'Back', viewOoo:'View notice',
     oooSteps:'In Outlook: Settings → Mail → Automatic replies. Turn replies on, check "Send replies only during a time period", choose the dates and paste the message.',
+    oooActivated:'I already turned on the automatic reply in my email', oooActivatedOn:'Automatic reply turned on on {d}.',
+    oooRemind:'Don\'t forget to turn on your automatic reply before leaving.', oooRemindSoon:'You leave in {n} day(s)! Turn on your automatic reply.',
+    oooRemindToday:'Your absence starts today! Turn on your automatic reply.', oooMarkDone:'I turned it on', oooDoneShort:'Automatic reply turned on',
     oooEvent:'Out of office', none:'—', csvDone:'CSV generated',
     weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
     dur:(m,d)=> [m?`${m} ${m===1?'month':'months'}`:'', d||!m?`${d} ${d===1?'day':'days'}`:''].filter(Boolean).join(' and '),
@@ -909,9 +922,9 @@ function viewHome(v){
         <div><b>${num(sumDays('pending'))}</b>${t('pendingLbl')}</div>
       </div>
     </div>
+    ${oooCard()}
     ${alert}
     ${annivCard()}
-    ${oooCard()}
     <button class="btn block" id="h-new">＋ ${t('newReq')}</button>
     ${S.ooo ? '' : `<button class="btn block ghost" id="h-ooo" style="margin-top:10px">✈️ ${t('oooBtn')}</button>`}
     <h2>${t('periods')}</h2>
@@ -920,12 +933,28 @@ function viewHome(v){
   $('#h-new').onclick = () => { tab = 'new'; render(); };
   if($('#h-ooo')) $('#h-ooo').onclick = () => { tab = 'ooo'; render(); scrollToTop(); };
   if($('#h-ooo2')) $('#h-ooo2').onclick = () => { tab = 'ooo'; render(); scrollToTop(); };
+  if($('#h-ooo-done')) $('#h-ooo-done').onclick = () => { setOooActivated(true); render(); };
 }
 function oooCard(){
   const o = S.ooo; if(!o || !o.start || o.end < today()) return '';
-  return `<div class="card alert" style="border-left-color:var(--warn)">
+  const n = diffDays(today(), o.start);
+  let status;
+  if(o.activated){
+    status = `<div class="countdown ok" style="margin-top:8px">✓ ${t('oooDoneShort')}</div>`;
+  } else {
+    const urgent = n <= 2;
+    const msg = n <= 0 ? t('oooRemindToday') : urgent ? t('oooRemindSoon',{n}) : t('oooRemind');
+    status = `<div class="countdown ${urgent ? 'bad' : 'warn'}" style="margin-top:8px">⚠️ ${msg}</div>
+      <button class="btn sm" id="h-ooo-done" style="margin-top:8px">✓ ${t('oooMarkDone')}</button>`;
+  }
+  const color = o.activated ? 'var(--ok)' : n <= 2 ? 'var(--bad)' : 'var(--warn)';
+  return `<div class="card alert" style="border-left-color:${color}">
     <div class="row between"><h3 style="margin:0">✈️ ${t('oooTitle')}</h3><button class="btn sm ghost" id="h-ooo2">${t('viewOoo')}</button></div>
-    <div style="margin-top:6px">${t('oooActive',{a:fmt(o.start), b:fmt(o.end)})}</div></div>`;
+    <div style="margin-top:6px">${t('oooActive',{a:fmt(o.start), b:fmt(o.end)})}</div>${status}</div>`;
+}
+function setOooActivated(on){
+  if(!S.ooo) return;
+  S.ooo.activated = on; S.ooo.activatedAt = on ? new Date().toISOString() : null; save();
 }
 
 /* ---------------- Vista: nueva solicitud ---------------- */
@@ -1484,8 +1513,11 @@ function oooLangs(o){
   return o.lang === 'es' ? ['es'] : o.lang === 'en' ? ['en'] : ['es', 'en'];
 }
 function openOooFrom(r){
+  const prevDates = S.ooo ? [S.ooo.start, S.ooo.end, S.ooo.back].join('|') : '';
   S.ooo = Object.assign({ langs:['es','en'], contact:'', contactEmail:'', contactPhone:'' }, S.ooo || {},
                         { start:r.start, end:r.end, back:r.back || nextWorkday(r.end), custom:false });
+  // Solo si cambian las fechas hay que volver a activar la respuesta automática
+  if(prevDates !== [S.ooo.start, S.ooo.end, S.ooo.back].join('|')){ S.ooo.activated = false; S.ooo.activatedAt = null; }
   S.ooo.message = oooMessage(S.ooo); save();
   tab = 'ooo'; render(); scrollToTop();
 }
@@ -1519,13 +1551,19 @@ function viewOoo(v){
       <button class="btn block" id="o-copy">📋 ${t('copyMsg')}</button>
       <button class="btn block ghost" id="o-ics">📅 ${t('addToCalendar')} (.ics)</button>
       <div class="small muted">${t('oooSteps')}</div>
+      <label class="check" style="font-weight:650"><input type="checkbox" id="o-done" ${o.activated ? 'checked' : ''}> ${t('oooActivated')}</label>
+      ${o.activated && o.activatedAt ? `<div class="small countdown ok" style="margin-top:-6px">✓ ${t('oooActivatedOn',{d:fmt(o.activatedAt.slice(0,10))})}</div>` : ''}
       ${S.ooo ? `<button class="btn block ghost" style="color:var(--bad)" id="o-del">${t('removeOoo')}</button>` : ''}
     </div>`;
   const read = () => Object.assign(o, { start:$('#o-start').value, end:$('#o-end').value, back:$('#o-backd').value,
     contact:$('#o-contact').value.trim(), contactEmail:$('#o-cmail').value.trim(), contactPhone:$('#o-cphone').value.trim(),
     langs:[...v.querySelectorAll('[data-ol]:checked')].map(c => c.dataset.ol) });
+  const datesKey = () => [o.start, o.end, o.back].join('|');
   const update = () => {
+    const before = datesKey();
     read();
+    // Si cambian las fechas, hay que volver a activar la respuesta automática
+    if(o.activated && before !== datesKey()){ o.activated = false; o.activatedAt = null; const c = $('#o-done'); if(c) c.checked = false; }
     if(o.end < o.start){ o.end = o.start; $('#o-end').value = o.end; }
     if(!o.custom){ o.message = oooMessage(o); $('#o-msg').value = o.message; }
     S.ooo = o; save();
@@ -1545,6 +1583,7 @@ function viewOoo(v){
   $('#o-ics').onclick = () => { update(); downloadFile(new File([buildIcs([icsEvent('ooo-' + o.start, o.start, o.end,
     `${t('oooEvent')} - ${S.profile.name}`, o.message)])], `${t('oooEvent')} ${o.start}.ics`, { type:'text/calendar' })); };
   if($('#o-del')) $('#o-del').onclick = () => { S.ooo = null; save(); toast(t('oooRemoved')); tab = 'home'; render(); };
+  $('#o-done').onchange = e => { update(); setOooActivated(e.target.checked); render(); };
   $('#o-back').onclick = () => { tab = 'home'; render(); };
 }
 
