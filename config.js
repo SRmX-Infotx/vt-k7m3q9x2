@@ -3,6 +3,14 @@
    Los empleados NO pueden cambiar estos valores desde la app.
    ===================================================================== */
 window.APP_CONFIG = {
+  // Reglas de acumulación de vacaciones por antigüedad
+  vacation: {
+    firstYearDays: 15,    // días al cumplir el primer año (el empleado puede ajustarlo según su contrato)
+    yearlyIncrement: 1,   // días que se suman en cada aniversario
+    maxDays: null,        // tope de días por año (null = sin tope)
+    validityMonths: 12,   // meses de validez de cada periodo a partir del aniversario
+    proportional: true    // true = los días del año en curso se acumulan día a día y se pueden solicitar
+  },
   // Encabezado y textos del formato PDF de solicitud de vacaciones
   form: {
     code: 'M2 VL 002',

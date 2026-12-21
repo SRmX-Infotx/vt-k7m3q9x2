@@ -145,8 +145,29 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.6.0';
 const RELEASES = [
+  { v: '1.6.0', date: '2026-12-21',
+    es: ['La configuración inicial se captura una sola vez; después se muestra en Ajustes solo como información.',
+         'Los periodos de vacaciones ya no se pueden editar, agregar ni eliminar a mano.',
+         'La configuración inicial pide confirmación y exige todos los datos del formato PDF.'],
+    en: ['Initial setup is entered only once; afterwards it is shown in Settings as information only.',
+         'Vacation periods can no longer be edited, added or deleted manually.',
+         'Initial setup asks for confirmation and requires all PDF form data.'] },
+  { v: '1.5.0', date: '2026-12-20',
+    es: ['Los días se acumulan de forma proporcional durante el año: cada día trabajado suma una parte de los días del año en curso.',
+         'Los días proporcionales ya acumulados se pueden solicitar (en medios días).',
+         'Al cumplir el aniversario, el periodo en curso se completa con todos sus días.'],
+    en: ['Days accrue proportionally during the year: each day worked adds part of the current year\'s days.',
+         'Accrued proportional days can be requested (in half days).',
+         'On the anniversary, the period in progress is completed with all its days.'] },
+  { v: '1.4.0', date: '2026-12-20',
+    es: ['Los días de vacaciones se calculan automáticamente con la fecha de ingreso: cada aniversario se suma un periodo nuevo con un día más que el anterior.',
+         'Inicio muestra la antigüedad y cuántos días recibirás en tu próximo aniversario.',
+         'Si una pantalla falla, la app muestra el error en lugar de quedarse sin cambiar.'],
+    en: ['Vacation days are calculated automatically from the hire date: each anniversary adds a new period with one more day than the previous one.',
+         'Home shows seniority and how many days you will get on your next anniversary.',
+         'If a screen fails, the app shows the error instead of not changing.'] },
   { v: '1.3.0', date: '2026-12-20',
     es: ['La app ya no aparece en buscadores como Google o Bing (noindex).'],
     en: ['The app no longer appears in search engines such as Google or Bing (noindex).'] },
@@ -232,6 +253,17 @@ const I18N = {
     logo:'Logo del PDF', logoHint:'Elige el logo de la empresa (se guarda solo en este dispositivo).', chooseLogo:'Elegir logo', removeLogo:'Quitar logo',
     backToWork:'Regreso a labores', pdfForm:'Formato PDF', share:'Compartir / Guardar', generating:'Generando PDF…',
     completeProfile:'Completa los datos para el formato PDF en Ajustes.', pdfError:'No se pudo generar el PDF.',
+    firstYearDays:'Días de vacaciones de tu primer año (contrato)',
+    firstYearHint:'Cada aniversario se suma {n} día más. Los días se acumulan automáticamente con tu fecha de ingreso.',
+    currentExpiry:'Fecha en que vencen tus días actuales', seniority:'Antigüedad', yearsN:'{n} años', yearN:'{n} año',
+    nextAnniv:'Próximo aniversario', nextAnnivText:'El {d} se completan tus {n} días del año en curso (faltan {x}).',
+    firstAnnivText:'Tu primer año ({n} días) se completa el {d} (faltan {x}).',
+    setupPreview:'Antigüedad: {y}. Periodo actual: {n} días (desde el {d}).', setupPreviewNone:'Aún no cumples tu primer año; tus días se acumulan de forma proporcional hasta el {d}.',
+    setupData:'Configuración inicial', lockedHint:'Estos datos se capturaron en la configuración inicial y no se pueden cambiar.',
+    confirmSetup:'Revisa tus datos. Después de comenzar no se podrán cambiar.\n\n¿Son correctos?', missingField:'Falta capturar este dato (solo se puede hacer una vez).',
+    periodYear:'Año {n}', accruing:'Acumulando', inProgress:'en curso',
+    accruedOf:'Acumulados {a} de {b} días ({p}%). Se completa el {d}.',
+    accrualToday:'Hoy llevas {a} de {b} días del año en curso.', hireRequired:'La fecha de ingreso es obligatoria.', screenError:'No se pudo mostrar esta pantalla. Envía este mensaje a quien administra la app:',
     weekdays:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
     dur:(m,d)=> [m?`${m} ${m===1?'mes':'meses'}`:'', d||!m?`${d} ${d===1?'día':'días'}`:''].filter(Boolean).join(' y '),
   },
@@ -280,6 +312,17 @@ const I18N = {
     logo:'PDF logo', logoHint:'Choose the company logo (stored only on this device).', chooseLogo:'Choose logo', removeLogo:'Remove logo',
     backToWork:'Back to work', pdfForm:'PDF form', share:'Share / Save', generating:'Generating PDF…',
     completeProfile:'Complete the PDF form data in Settings.', pdfError:'The PDF could not be generated.',
+    firstYearDays:'Vacation days in your first year (contract)',
+    firstYearHint:'Each anniversary adds {n} more day. Days accrue automatically from your hire date.',
+    currentExpiry:'Date your current days expire', seniority:'Seniority', yearsN:'{n} years', yearN:'{n} year',
+    nextAnniv:'Next anniversary', nextAnnivText:'On {d} your {n} days of the current year are complete ({x} left).',
+    firstAnnivText:'Your first year ({n} days) completes on {d} ({x} left).',
+    setupPreview:'Seniority: {y}. Current period: {n} days (since {d}).', setupPreviewNone:'You have not completed your first year; your days accrue proportionally until {d}.',
+    setupData:'Initial setup', lockedHint:'These details were entered during initial setup and cannot be changed.',
+    confirmSetup:'Review your details. They cannot be changed after you start.\n\nAre they correct?', missingField:'This detail is missing (it can be entered only once).',
+    periodYear:'Year {n}', accruing:'Accruing', inProgress:'in progress',
+    accruedOf:'Accrued {a} of {b} days ({p}%). Completes on {d}.',
+    accrualToday:'Today you have {a} of {b} days of the current year.', hireRequired:'Hire date is required.', screenError:'This screen could not be shown. Send this message to the app administrator:',
     weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
     dur:(m,d)=> [m?`${m} ${m===1?'month':'months'}`:'', d||!m?`${d} ${d===1?'day':'days'}`:''].filter(Boolean).join(' and '),
   }
@@ -289,11 +332,14 @@ const I18N = {
 function defaultState(){
   return {
     schema: 1,
-    profile: { name:'', empId:'', department:'', manager:'', position:'', hireDate:'' },
+    profile: { name:'', empId:'', department:'', manager:'', position:'', hireDate:'', firstYearDays:null },
     settings: { lang:'es', color:'#0f766e', workDays:[1,2,3,4,5], holidays:[], warnDays:60, logo:null },
     periods: [],     // {id, label, days, start, expires}
     requests: [],    // {id, num, start, end, half, days, note, status, alloc:[{pid,days}], log:[{status,at}]}
     seq: 0,
+    setupDone: false,   // configuración inicial terminada
+    accrualFrom: null,  // no se crean periodos que vencieron antes de esta fecha
+    skipYears: [],      // años de antigüedad que el empleado eliminó
     lastBackup: null
   };
 }
@@ -346,8 +392,11 @@ function duration(fromIso, toIso){
   let m = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth());
   let base = new Date(a.getFullYear(), a.getMonth()+m, a.getDate());
   if(base > b){ m--; base = new Date(a.getFullYear(), a.getMonth()+m, a.getDate()); }
-  const d = Math.round((b - base)/DAY_MS);
-  return L().dur(Math.max(0,m), Math.max(0,d));
+  const d = Math.max(0, Math.round((b - base)/DAY_MS));
+  m = Math.max(0, m);
+  const y = Math.floor(m / 12), rest = L().dur(m % 12, d);
+  if(!y) return rest;
+  return t(y === 1 ? 'yearN' : 'yearsN', {n:y}) + ((m % 12) || d ? ' + ' + rest : '');
 }
 
 // Días laborables en un rango (según Ajustes)
@@ -369,6 +418,81 @@ function nextWorkday(dateIso){
     if(S.settings.workDays.includes(d.getDay()) && !hol.has(iso(d))) break;
   }
   return iso(d);
+}
+
+/* ---------------- Días por antigüedad ---------------- */
+// Reglas del dueño del repo (config.js). Cada aniversario genera un periodo nuevo.
+const VAC = Object.assign({ firstYearDays:15, yearlyIncrement:1, maxDays:null, validityMonths:12, proportional:true }, CONFIG.vacation || {});
+function addMonths(s, n){
+  const d = parseD(s), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return iso(d);
+}
+const anniversary = k => addYears(S.profile.hireDate, k);
+const completedYears = () => S.profile.hireDate ? yearsBetween(S.profile.hireDate, today()) : 0;
+function daysForYear(k){
+  let d = (+S.profile.firstYearDays || VAC.firstYearDays) + (k-1) * VAC.yearlyIncrement;
+  if(VAC.maxDays) d = Math.min(d, VAC.maxDays);
+  return round(d);
+}
+// Días proporcionales del año k en curso (se redondea hacia abajo a medios días)
+function accruedFor(k, ref = today()){
+  const from = anniversary(k-1), to = anniversary(k);
+  const ratio = Math.max(0, Math.min(1, diffDays(from, ref) / Math.max(1, diffDays(from, to))));
+  return { days: Math.floor(daysForYear(k) * ratio * 2) / 2, exact: daysForYear(k) * ratio, pct: Math.floor(ratio * 100) };
+}
+function periodLabel(k){ const y = parseD(anniversary(k)).getFullYear(); return `${t('periodYear',{n:k})} · ${y-1}–${y}`; }
+function seniorityText(){
+  const n = completedYears(); if(!S.profile.hireDate) return '';
+  const rest = duration(anniversary(n), today());
+  return `${t(n===1?'yearN':'yearsN',{n})}${rest.startsWith('0 ') ? '' : ' + ' + rest}`;
+}
+// Crea los periodos de cada aniversario cumplido (no duplica y respeta ediciones del empleado)
+function syncAccruals(){
+  if(!S.setupDone || !S.profile.hireDate) return false;
+  let changed = false;
+  const n = completedYears();
+  // Años completos (k <= n) y año en curso (k = n + 1, proporcional)
+  for(let k = 1; k <= n + 1; k++){
+    const inProgress = k === n + 1;
+    if(inProgress && !VAC.proportional) break;
+    const earned = anniversary(k), expires = addMonths(earned, VAC.validityMonths);
+    const days = inProgress ? accruedFor(k).days : daysForYear(k);
+    let p = S.periods.find(x => x.year === k);
+    if(p && !p.edited && p.label !== periodLabel(k)){ p.label = periodLabel(k); changed = true; }
+    if(!p){
+      if((S.skipYears || []).includes(k)) continue;
+      if(k < n && S.accrualFrom && expires < S.accrualFrom) continue;   // ya había vencido al empezar a usar la app
+      if(S.legacyUntil && earned <= S.legacyUntil) continue;            // cubierto por periodos capturados a mano (v1.x)
+      S.periods.push({ id:uid(), year:k, label:periodLabel(k), days, full:daysForYear(k),
+                       start: inProgress ? anniversary(k-1) : earned, expires, accruing: inProgress });
+      changed = true; continue;
+    }
+    if(p.accruing && !inProgress){                    // se cumplió el aniversario: se completa el periodo
+      p.accruing = false; p.days = daysForYear(k); p.full = p.days; p.start = earned;
+      p.label = periodLabel(k); changed = true;
+    } else if(p.accruing && !p.edited){              // sigue acumulando
+      if(p.days !== days || p.full !== daysForYear(k)){ p.days = days; p.full = daysForYear(k); changed = true; }
+    } else if(!p.accruing && !p.edited && usedIn(p.id) === 0 && p.days !== daysForYear(k)){
+      p.days = daysForYear(k); p.full = p.days; changed = true;
+    }
+  }
+  if(changed) save();
+  return changed;
+}
+// Al cambiar la fecha de ingreso: quita periodos automáticos sin solicitudes y recalcula
+function rebuildAccruals(){
+  S.periods = S.periods.filter(p => !p.year || usedIn(p.id) > 0);
+  S.skipYears = [];
+  syncAccruals();
+}
+// Migración de versiones anteriores (periodos capturados a mano)
+function migrate(){
+  if(S.setupDone || !S.periods.length) return;
+  S.setupDone = true; S.accrualFrom = today();
+  const used = S.requests.length > 0;
+  if(!used && S.profile.hireDate){ S.periods = []; }        // sin solicitudes: se recalcula con la antigüedad
+  else S.legacyUntil = today();                              // con solicitudes: se conservan y solo se suman los próximos aniversarios
+  save();
 }
 
 /* ---------------- Saldos ---------------- */
@@ -440,7 +564,7 @@ function render(){
   document.title = t('appTitle');
   $('#title').textContent = t('appTitle');
 
-  const ready = S.periods.length > 0;
+  const ready = S.setupDone;
   const chip = $('#userChip');
   chip.hidden = !ready || !S.profile.empId;
   chip.textContent = [S.profile.empId, S.profile.name.split(' ')[0]].filter(Boolean).join(' · ');
@@ -453,13 +577,16 @@ function render(){
 
   const v = $('#view');
   if(!ready) return viewSetup(v);
-  ({home:viewHome, new:viewNew, history:viewHistory, settings:viewSettings})[tab](v);
+  try{
+    ({home:viewHome, new:viewNew, history:viewHistory, settings:viewSettings})[tab](v);
+  }catch(err){
+    v.innerHTML = `<div class="card alert bad"><b>${t('screenError')}</b>
+      <pre class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(tab + ' · v' + APP_VERSION + '\n' + (err && (err.stack || err.message) || err))}</pre></div>`;
+  }
 }
 
 /* ---------------- Vista: configuración inicial ---------------- */
 function viewSetup(v){
-  const y = new Date().getFullYear();
-  const start = today();
   v.innerHTML = `
     <h2>${t('setupTitle')}</h2>
     <div class="card stack">
@@ -468,34 +595,53 @@ function viewSetup(v){
         <select id="s-lang"><option value="es">Español</option><option value="en">English</option></select></div>
       <div><label class="f">${t('name')}</label><input type="text" id="s-name" value="${esc(S.profile.name)}" autocomplete="name"></div>
       <div><label class="f">${t('empId')}</label><input type="text" id="s-id" value="${esc(S.profile.empId)}" placeholder="SR1" autocapitalize="characters"></div>
-      <div><label class="f">${t('department')}</label><input type="text" id="s-dep" value="Soporte Técnico"></div>
-      <div><label class="f">${t('manager')}</label><input type="text" id="s-man"></div>
+      <div><label class="f">${t('department')}</label><input type="text" id="s-dep" value="${esc(S.profile.department || 'Soporte Técnico')}"></div>
+      <div><label class="f">${t('manager')}</label><input type="text" id="s-man" value="${esc(S.profile.manager)}"></div>
       <div class="grid2">
-        <div><label class="f">${t('position')}</label><input type="text" id="s-pos" value="Soporte Técnico"></div>
-        <div><label class="f">${t('hireDate')}</label><input type="date" id="s-hire"></div>
+        <div><label class="f">${t('position')}</label><input type="text" id="s-pos" value="${esc(S.profile.position || 'Soporte Técnico')}"></div>
+        <div><label class="f">${t('hireDate')}</label><input type="date" id="s-hire" value="${esc(S.profile.hireDate)}"></div>
       </div>
-      <div><label class="f">${t('daysPerYear')}</label><input type="number" id="s-days" inputmode="decimal" min="0.5" step="0.5" value="12"></div>
-      <div><label class="f">${t('periodLabel')}</label><input type="text" id="s-label" value="${y}–${y+1}"></div>
-      <div class="grid2">
-        <div><label class="f">${t('periodStart')}</label><input type="date" id="s-start" value="${start}"></div>
-        <div><label class="f">${t('expires')}</label><input type="date" id="s-exp" value="${addYears(start,1)}"></div>
-      </div>
+      <div><label class="f">${t('firstYearDays')}</label>
+        <input type="number" id="s-first" inputmode="decimal" min="0.5" step="0.5" value="${S.profile.firstYearDays || VAC.firstYearDays}">
+        <div class="small muted" style="margin-top:4px">${t('firstYearHint',{n:VAC.yearlyIncrement})}</div></div>
+      <div id="s-preview" class="small"></div>
+      <div id="s-exp-wrap"><label class="f">${t('currentExpiry')}</label><input type="date" id="s-exp"></div>
       <button class="btn block" id="s-go">${t('startBtn')}</button>
     </div>`;
+  const hire = $('#s-hire'), first = $('#s-first'), exp = $('#s-exp');
+  function preview(){
+    S.profile.hireDate = hire.value; S.profile.firstYearDays = +first.value || null;
+    if(!hire.value){ $('#s-preview').textContent = ''; $('#s-exp-wrap').style.display = 'none'; return; }
+    const n = completedYears();
+    if(n === 0){
+      $('#s-preview').textContent = t('setupPreviewNone',{d:fmt(anniversary(1))});
+      $('#s-exp-wrap').style.display = 'none';
+    } else {
+      $('#s-preview').innerHTML = `<b>${t('setupPreview',{y:seniorityText(), n:num(daysForYear(n)), d:fmt(anniversary(n))})}</b>`;
+      $('#s-exp-wrap').style.display = '';
+      exp.value = addMonths(anniversary(n), VAC.validityMonths);
+    }
+  }
+  hire.onchange = preview; first.oninput = preview; preview();
   $('#s-lang').value = S.settings.lang;
   $('#s-lang').onchange = e => {
-    S.profile.name = $('#s-name').value; S.profile.empId = $('#s-id').value;
+    Object.assign(S.profile, { name:$('#s-name').value, empId:$('#s-id').value, department:$('#s-dep').value,
+                               manager:$('#s-man').value, position:$('#s-pos').value });
     S.settings.lang = e.target.value; save(); render();
   };
-  $('#s-start').onchange = e => { if(e.target.value) $('#s-exp').value = addYears(e.target.value, 1); };
   $('#s-go').onclick = () => {
-    const p = { id:uid(), label:$('#s-label').value.trim(), days:round(+$('#s-days').value), start:$('#s-start').value, expires:$('#s-exp').value };
     const name = $('#s-name').value.trim(), id = $('#s-id').value.trim().toUpperCase();
-    if(!name || !id || !p.label || !(p.days > 0) || !p.start || !p.expires) return toast(t('fillAll'));
-    if(p.expires <= p.start) return toast(t('badDates'));
+    if(!hire.value) return toast(t('hireRequired'));
+    if(!name || !id || !(+first.value > 0) || !$('#s-dep').value.trim() || !$('#s-man').value.trim() || !$('#s-pos').value.trim()) return toast(t('fillAll'));
+    if(hire.value > today()) return toast(t('badDates'));
+    if(!confirm(t('confirmSetup'))) return;
     S.profile = { name, empId:id, department:$('#s-dep').value.trim(), manager:$('#s-man').value.trim(),
-                  position:$('#s-pos').value.trim(), hireDate:$('#s-hire').value };
-    S.periods.push(p); save(); tab = 'home'; render();
+                  position:$('#s-pos').value.trim(), hireDate:hire.value, firstYearDays:round(+first.value) };
+    S.setupDone = true; S.accrualFrom = today(); S.periods = []; S.skipYears = [];
+    syncAccruals();
+    const n = completedYears(), cur = S.periods.find(p => p.year === n);
+    if(cur && exp.value && exp.value > cur.start){ cur.expires = exp.value; cur.edited = true; }
+    save(); tab = 'home'; render();
   };
 }
 
@@ -505,8 +651,16 @@ function periodCard(p){
   const total = Math.max(1, diffDays(p.start, p.expires));
   const leftPct = Math.max(0, Math.min(100, st.n / total * 100));
   const lostLine = st.n < 0 && b > 0 ? `<div class="small countdown bad">${t('lost',{n:num(b)})}</div>` : '';
+  let accLine = '';
+  if(p.accruing){
+    const a = accruedFor(p.year);
+    accLine = `<div class="small" style="margin-top:6px">${t('accruedOf',{a:num(p.days), b:num(p.full), p:a.pct, d:fmt(anniversary(p.year))})}</div>
+      <div class="bar"><i style="width:${a.pct}%;background:var(--info)"></i></div>`;
+  }
+  const badge = p.accruing && st.n >= 0 ? `<span class="badge b-info">${t('accruing')}</span>` : `<span class="badge ${st.badge}">${st.label}</span>`;
   return `<div class="card">
-    <div class="row between"><h3 style="margin:0">${esc(p.label)}</h3><span class="badge ${st.badge}">${st.label}</span></div>
+    <div class="row between"><h3 style="margin:0">${esc(p.label)}${p.accruing?` <span class="muted small">(${t('inProgress')})</span>`:''}</h3>${badge}</div>
+    ${accLine}
     <div style="margin-top:8px"><b style="font-size:20px">${num(Math.max(0,b))}</b> <span class="muted">/ ${num(p.days)} ${t('days')}</span></div>
     <div class="bar"><i style="width:${Math.min(100, u/p.days*100)}%"></i></div>
     <div class="small muted">${t('usedOf',{u:num(u), b:num(p.days)})}</div>
@@ -514,6 +668,17 @@ function periodCard(p){
     <div class="bar time ${st.cls}"><i style="width:${leftPct}%"></i></div>
     <div class="countdown ${st.cls}">⏳ ${countdownText(p)}</div>
     ${lostLine}
+  </div>`;
+}
+function annivCard(){
+  if(!S.profile.hireDate) return '';
+  const n = completedYears(), nextD = anniversary(n+1);
+  const txt = t(n === 0 ? 'firstAnnivText' : 'nextAnnivText', { d:fmt(nextD), n:num(daysForYear(n+1)), x:duration(today(), nextD) });
+  return `<div class="card">
+    <div class="row between"><h3 style="margin:0">${t('seniority')}</h3><b>${esc(seniorityText())}</b></div>
+    <div class="small muted" style="margin-top:6px">${t('hireDate')}: ${fmt(S.profile.hireDate)}</div>
+    <div style="margin-top:10px"><b>${t('nextAnniv')}:</b> ${txt}</div>
+    ${VAC.proportional ? `<div class="small" style="margin-top:6px">${t('accrualToday',{a:accruedFor(n+1).exact.toFixed(2), b:num(daysForYear(n+1))})}</div>` : ''}
   </div>`;
 }
 function viewHome(v){
@@ -537,6 +702,7 @@ function viewHome(v){
       </div>
     </div>
     ${alert}
+    ${annivCard()}
     <button class="btn block" id="h-new">＋ ${t('newReq')}</button>
     <h2>${t('periods')}</h2>
     ${sorted.map(periodCard).join('')}`;
@@ -641,52 +807,33 @@ function viewHistory(v){
 }
 
 /* ---------------- Vista: ajustes ---------------- */
-function periodForm(p){
-  const isNew = !p;
-  const last = [...S.periods].sort((a,b) => b.expires.localeCompare(a.expires))[0];
-  const startDef = last ? addYears(last.start, 1) : today();
-  p = p || { label:'', days: last ? last.days : 12, start:startDef, expires:addYears(startDef,1) };
-  if(isNew){ const y = parseD(startDef).getFullYear(); p.label = `${y}–${y+1}`; }
-  openSheet(`
-    <h3>${isNew ? t('addPeriod') : t('editPeriod')}</h3>
-    <div class="stack">
-      <div><label class="f">${t('periodLabel')}</label><input type="text" id="p-label" value="${esc(p.label)}"></div>
-      <div><label class="f">${t('daysPerYear')}</label><input type="number" id="p-days" inputmode="decimal" min="0.5" step="0.5" value="${p.days}"></div>
-      <div class="grid2">
-        <div><label class="f">${t('periodStart')}</label><input type="date" id="p-start" value="${p.start}"></div>
-        <div><label class="f">${t('expires')}</label><input type="date" id="p-exp" value="${p.expires}"></div>
-      </div>
-      <div class="row"><button class="btn ghost" id="p-x" style="flex:1">${t('close')}</button><button class="btn" id="p-ok" style="flex:1">${t('save')}</button></div>
-    </div>`, (bg, close) => {
-    bg.querySelector('#p-x').onclick = close;
-    bg.querySelector('#p-ok').onclick = () => {
-      const label = bg.querySelector('#p-label').value.trim(), days = round(+bg.querySelector('#p-days').value);
-      const start = bg.querySelector('#p-start').value, expires = bg.querySelector('#p-exp').value;
-      if(!label || !(days > 0) || !start || !expires) return toast(t('fillAll'));
-      if(expires <= start) return toast(t('badDates'));
-      if(!isNew){ const u = usedIn(p.id); if(days < u) return toast(t('daysBelowUsed',{n:num(u)})); Object.assign(p, {label,days,start,expires}); }
-      else S.periods.push({ id:uid(), label, days, start, expires });
-      save(); close(); render(); toast(t('saved'));
-    };
-  });
+// Datos de la configuración inicial (solo lectura). Un dato vacío se puede capturar una sola vez.
+function setupInfo(){
+  const P = S.profile;
+  const rows = [
+    ['name', P.name], ['empId', P.empId], ['department', P.department], ['manager', P.manager],
+    ['position', P.position], ['hireDate', P.hireDate ? fmt(P.hireDate) : ''],
+    ['firstYearDays', num(+P.firstYearDays || VAC.firstYearDays)]
+  ];
+  return rows.map(([k, val]) => {
+    if(val) return `<div class="list-line"><span class="muted small">${t(k)}</span><b style="text-align:right">${esc(val)}</b></div>`;
+    if(k === 'hireDate') return '';   // la fecha de ingreso solo se captura en la configuración inicial
+    return `<div><label class="f">${t(k)}</label><input type="text" data-pf="${k}" placeholder="${t('missingField')}"></div>`;
+  }).join('');
 }
-
 function viewSettings(v){
   const st = S.settings;
   const periods = [...S.periods].sort((a,b) => b.expires.localeCompare(a.expires));
   const hols = [...st.holidays].sort((a,b) => a.date.localeCompare(b.date));
   v.innerHTML = `
+    <h2>${t('setupData')}</h2>
+    <div class="card stack">
+      <div class="small muted">${t('lockedHint')}</div>
+      ${setupInfo()}
+    </div>
+
     <h2>${t('profile')}</h2>
     <div class="card stack">
-      <div><label class="f">${t('name')}</label><input type="text" id="c-name" value="${esc(S.profile.name)}"></div>
-      <div><label class="f">${t('empId')}</label><input type="text" id="c-id" value="${esc(S.profile.empId)}" autocapitalize="characters"></div>
-      <div class="small muted" style="margin-top:4px"><b>${t('formData')}</b> · ${t('formDataHint')}</div>
-      <div><label class="f">${t('department')}</label><input type="text" data-pf="department" value="${esc(S.profile.department)}"></div>
-      <div><label class="f">${t('manager')}</label><input type="text" data-pf="manager" value="${esc(S.profile.manager)}"></div>
-      <div class="grid2">
-        <div><label class="f">${t('position')}</label><input type="text" data-pf="position" value="${esc(S.profile.position)}"></div>
-        <div><label class="f">${t('hireDate')}</label><input type="date" data-pf="hireDate" value="${esc(S.profile.hireDate)}"></div>
-      </div>
       <div><label class="f">${t('logo')}</label>
         <div class="small muted">${t('logoHint')}</div>
         ${st.logo ? `<img src="${st.logo}" alt="" style="max-height:48px;max-width:200px;margin:8px 0;display:block;background:#fff;padding:4px;border-radius:6px">` : ''}
@@ -703,9 +850,8 @@ function viewSettings(v){
     <div class="card">
       ${periods.map(p => `<div class="list-line">
         <div><b>${esc(p.label)}</b><div class="small muted">${num(p.days)} ${t('days')} · ${fmt(p.start)} → ${fmt(p.expires)}</div></div>
-        <div class="row"><button class="btn sm ghost" data-pe="${p.id}">${t('edit')}</button><button class="btn sm ghost" style="color:var(--bad)" data-pd="${p.id}">${t('del')}</button></div>
+        ${p.accruing ? `<span class="badge b-info">${t('accruing')}</span>` : ''}
       </div>`).join('')}
-      <button class="btn block ghost" id="c-addp" style="margin-top:10px">＋ ${t('addPeriod')}</button>
     </div>
 
     <h2>${t('workDays')}</h2>
@@ -741,9 +887,12 @@ function viewSettings(v){
     </div>`;
 
   $('#c-lang').value = st.lang;
-  $('#c-name').onchange = e => { S.profile.name = e.target.value.trim(); save(); render(); };
-  $('#c-id').onchange = e => { S.profile.empId = e.target.value.trim().toUpperCase(); save(); render(); };
-  v.querySelectorAll('[data-pf]').forEach(i => i.onchange = () => { S.profile[i.dataset.pf] = i.value.trim(); save(); });
+  // Solo se pueden llenar datos que quedaron vacíos (una vez)
+  v.querySelectorAll('[data-pf]').forEach(i => i.onchange = () => {
+    const val = i.value.trim(); if(!val || S.profile[i.dataset.pf]) return;   // ya capturado: no se cambia
+    if(!confirm(t('confirmSetup'))) { i.value = ''; return; }
+    S.profile[i.dataset.pf] = val; save(); render();
+  });
   $('#c-logo').onclick = () => $('#c-logo-file').click();
   $('#c-logo-file').onchange = e => { const f = e.target.files[0]; if(f) loadLogo(f); e.target.value = ''; };
   if($('#c-logo-x')) $('#c-logo-x').onclick = () => { st.logo = null; save(); render(); };
@@ -753,14 +902,6 @@ function viewSettings(v){
   v.querySelectorAll('[data-wd]').forEach(c => c.onchange = () => {
     st.workDays = [...v.querySelectorAll('[data-wd]:checked')].map(x => +x.dataset.wd); save();
   });
-  v.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => periodForm(S.periods.find(p => p.id === b.dataset.pe)));
-  v.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => {
-    const p = S.periods.find(x => x.id === b.dataset.pd);
-    if(S.requests.some(r => r.alloc.some(a => a.pid === p.id))) return toast(t('cantDeletePeriod'));
-    if(S.periods.length === 1) return toast(t('cantDeletePeriod'));
-    if(confirm(t('confirmDelPeriod',{n:p.label}))){ S.periods = S.periods.filter(x => x !== p); save(); render(); }
-  });
-  $('#c-addp').onclick = () => periodForm(null);
   $('#c-addh').onclick = () => {
     const date = $('#c-hdate').value, name = $('#c-hname').value.trim();
     if(!date) return toast(t('fillAll'));
@@ -808,7 +949,7 @@ async function openRequestPdf(r){
       cfg: CONFIG.form, logo: S.settings.logo,
       name: P.name, department: P.department, manager: P.manager, position: P.position,
       hireDate: fmtDot(P.hireDate), seniority: String(yearsBetween(P.hireDate, today())),
-      contractDays: period ? num(period.days) : '',
+      contractDays: period ? num(period.full || period.days) : '',
       start: fmtDot(r.start), end: fmtDot(r.end), back: fmtDot(r.back || nextWorkday(r.end)),
       days: num(r.days), note: r.note, signDate: fmtDot(today())
     });
@@ -885,7 +1026,12 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 // Refresca la cuenta regresiva al volver a la app (p. ej. al día siguiente)
-document.addEventListener('visibilitychange', () => { if(!document.hidden && !document.querySelector('.sheet-bg')) render(); });
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden && !document.querySelector('.sheet-bg')){ syncAccruals(); render(); }
+});
+window.addEventListener('error', e => toast('⚠️ ' + (e.message || 'Error')));
+migrate();
+syncAccruals();
 render();
 </script>
 </body>
