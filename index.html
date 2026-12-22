@@ -140,6 +140,20 @@
   .ico-b{width:40px;height:40px;flex-shrink:0;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff}
   .ico-b svg{width:20px;height:20px}
 
+  /* ============ Ajustes agrupados ============ */
+  .sg{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+  .sg>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .sg>summary::-webkit-details-marker{display:none}
+  .sg-t{flex:1;min-width:0}
+  .sg-t b{display:block}
+  .sg-t span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sg .chev{width:18px;height:18px;color:var(--muted);flex-shrink:0;transition:transform .2s}
+  .sg[open] .chev{transform:rotate(90deg)}
+  .sg-body{border-top:1px solid var(--line);padding:14px 16px 16px}
+  .sg-body>*+*{margin-top:12px}
+  .sg-sub{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:18px!important}
+  .sg-sub:first-child{margin-top:0!important}
+
   /* ============ Calendario ============ */
   .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
   .cal-head b{font-size:17px}
@@ -215,8 +229,13 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 const RELEASES = [
+  { v: '2.8.0', date: '2026-12-22',
+    es: ['Ajustes agrupados en secciones plegables: Mi información, Vacaciones, Calendario laboral, Apariencia y PDF, Respaldo y Acerca de.',
+         'Cada sección muestra un resumen de su contenido sin abrirla.'],
+    en: ['Settings grouped into collapsible sections: My information, Vacation, Work calendar, Appearance and PDF, Backup and About.',
+         'Each section shows a summary of its content without opening it.'] },
   { v: '2.7.0', date: '2026-12-22',
     es: ['Al aprobarse una solicitud de vacaciones, sus fechas se usan automáticamente en el aviso de fuera de oficina.',
          'Si ya había un aviso con otras fechas, la app pregunta antes de reemplazarlo.',
@@ -460,6 +479,8 @@ const I18N = {
     oooFromApproved:'Aviso de fuera de oficina listo con las fechas de tus vacaciones ({a} – {b}).',
     oooReplace:'Ya tienes un aviso de fuera de oficina del {c} al {d}.\n\n¿Cambiarlo por las fechas de estas vacaciones ({a} – {b})?',
     oooLinkedRemoved:'Se quitó el aviso de fuera de oficina de esa solicitud.',
+    gMe:'Mi información', gVac:'Vacaciones', gCal:'Calendario laboral', gLook:'Apariencia y PDF', gBackup:'Respaldo', gAbout:'Acerca de',
+    sumVac:'{n} días disponibles · hasta {d}', sumVacNone:'Sin periodo vigente', sumHol:'{n} festivos este año', logoYes:'con logo', logoNo:'sin logo',
     tabOoo:'Fuera', tabCalendar:'Calendario', absType:'Tipo de ausencia', allTypes:'Todos los tipos', workdaysCount:'Días hábiles',
     confirmAbsence:'¿Registrar {type} del {a} al {b} ({n} días hábiles)?',
     sendApproval:'Enviar a aprobación', mailTo:'Para', subject:'Asunto', sharePdf:'Compartir PDF', openMail:'Abrir correo (sin adjunto)',
@@ -564,6 +585,8 @@ const I18N = {
     oooFromApproved:'Out-of-office notice ready with your vacation dates ({a} – {b}).',
     oooReplace:'You already have an out-of-office notice from {c} to {d}.\n\nReplace it with the dates of this vacation ({a} – {b})?',
     oooLinkedRemoved:'The out-of-office notice for that request was removed.',
+    gMe:'My information', gVac:'Vacation', gCal:'Work calendar', gLook:'Appearance and PDF', gBackup:'Backup', gAbout:'About',
+    sumVac:'{n} days available · until {d}', sumVacNone:'No valid period', sumHol:'{n} holidays this year', logoYes:'with logo', logoNo:'no logo',
     tabOoo:'Away', tabCalendar:'Calendar', absType:'Absence type', allTypes:'All types', workdaysCount:'Working days',
     confirmAbsence:'Register {type} from {a} to {b} ({n} working days)?',
     sendApproval:'Send for approval', mailTo:'To', subject:'Subject', sharePdf:'Share PDF', openMail:'Open email (no attachment)',
@@ -908,6 +931,11 @@ const IC = {
   due: SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6"/>'),
   plane: SV('<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>'),
   award: SV('<circle cx="12" cy="9" r="6"/><path d="M8.5 13.5L7 22l5-3 5 3-1.5-8.5"/>'),
+  user: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  palette: SV('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.9 1.2-1.8-.4-1.1.3-2.2 1.5-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>'),
+  save: SV('<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
+  info: SV('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>'),
+  chev: SV('<path d="M9 6l6 6-6 6"/>'),
   gift: SV('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8C10 4 6.5 4.5 7.5 7c.5 1 4.5 1 4.5 1s4-0 4.5-1c1-2.5-2.5-3-4.5 1z"/>')
 };
 const ICONS = {
@@ -1304,81 +1332,90 @@ function setupInfo(){
     return `<div><label class="f">${t(k)}</label><input type="${type}" data-pf="${k}" placeholder="${t('missingField')}" autocapitalize="off"></div>`;
   }).join('');
 }
+// Secciones abiertas en Ajustes (se recuerdan mientras la app está abierta)
+const openGroups = new Set();
 function viewSettings(v){
   const st = S.settings;
   const periods = [...S.periods].sort((a,b) => b.expires.localeCompare(a.expires));
   const hols = [...st.holidays].sort((a,b) => a.date.localeCompare(b.date));
+  const y = new Date().getFullYear();
+  const cur = usablePeriods(today())[0];
+  // Días laborables en corto: "Lun – Vie" si son seguidos
+  const wdOrder = [1,2,3,4,5,6,0], wdIdx = wdOrder.map((d,i) => st.workDays.includes(d) ? i : -1).filter(i => i >= 0);
+  const wdNames = wdIdx.length >= 3 && wdIdx[wdIdx.length-1] - wdIdx[0] === wdIdx.length - 1
+    ? `${L().weekdays[wdOrder[wdIdx[0]]]} – ${L().weekdays[wdOrder[wdIdx[wdIdx.length-1]]]}`
+    : wdIdx.map(i => L().weekdays[wdOrder[i]]).join(' · ');
+  const nHol = holidaysOfYear(y).length + hols.filter(h => h.date.startsWith(String(y))).length;
+  const group = (id, icon, color, title, summary, body) => `
+    <details class="sg" data-g="${id}" ${openGroups.has(id) ? 'open' : ''}>
+      <summary><div class="ico-b" style="background:${color}">${icon}</div>
+        <div class="sg-t"><b>${title}</b><span>${summary}</span></div>${IC.chev.replace('<svg', '<svg class="chev"')}</summary>
+      <div class="sg-body">${body}</div>
+    </details>`;
   v.innerHTML = `
-    <h2>${t('setupData')}</h2>
-    <div class="card stack">
+    <h2>${t('tabSettings')}</h2>
+
+    ${group('me', IC.user, '#6d28d9', t('gMe'), esc([S.profile.name, S.profile.empId].filter(Boolean).join(' · ')), `
       <div class="small muted">${t('lockedHint')}</div>
-      ${setupInfo()}
-    </div>
+      <div>${setupInfo()}</div>`)}
 
-    <h2>${t('profile')}</h2>
-    <div class="card stack">
-      <div><label class="f">${t('logo')}</label>
-        <div class="small muted">${t('logoHint')}</div>
-        ${st.logo ? `<img src="${st.logo}" alt="" style="max-height:48px;max-width:200px;margin:8px 0;display:block;background:#fff;padding:4px;border-radius:6px">` : ''}
-        <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="c-logo">${t('chooseLogo')}</button>
-        ${st.logo ? `<button class="btn sm ghost" style="color:var(--bad)" id="c-logo-x">${t('removeLogo')}</button>` : ''}</div>
-        <input type="file" id="c-logo-file" accept="image/png,image/jpeg" hidden></div>
-      <div class="grid2">
-        <div><label class="f">${t('language')}</label><select id="c-lang"><option value="es">Español</option><option value="en">English</option></select></div>
-        <div><label class="f">${t('color')}</label><input type="color" id="c-color" value="${st.color}" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></div>
-      </div>
-    </div>
-
-    <h2>${t('periods')}</h2>
-    <div class="card">
-      ${periods.map(p => `<div class="list-line">
+    ${group('vac', IC.beach, 'var(--accent)', t('gVac'),
+      cur ? t('sumVac',{n:num(availableAt(today())), d:fmt(cur.expires)}) : t('sumVacNone'), `
+      <div class="sg-sub">${t('periods')}</div>
+      <div>${periods.map(p => `<div class="list-line">
         <div><b>${esc(p.label)}</b><div class="small muted">${num(p.days)} ${t('days')} · ${fmt(p.start)} → ${fmt(p.expires)}</div></div>
         ${p.accruing ? `<span class="badge b-info">${t('accruing')}</span>` : ''}
-      </div>`).join('')}
-    </div>
-    <div class="card stack">
-      <h3 style="margin:0">${t('adjTitle')}</h3>
+      </div>`).join('') || `<div class="muted small">${t('sumVacNone')}</div>`}</div>
+      <div class="sg-sub">${t('adjTitle')}</div>
       ${S.balanceAdjust
         ? `<div class="small">✓ ${t('adjDone',{d:fmt(S.balanceAdjust.at.slice(0,10)), u:num(S.balanceAdjust.used)})}</div>`
         : `<div class="small muted">${t('adjHint')}</div>
            <div class="small">${t('adjCalc',{n:num(availableAt(today()))})}</div>
            <div><label class="f">${t('adjAvailable')}</label><input type="number" id="c-adj" inputmode="decimal" min="0" step="0.5" value="${num(availableAt(today()))}"></div>
            <button class="btn block ghost" id="c-adj-go">${t('adjBtn')}</button>`}
-    </div>
+      <div class="sg-sub">${t('nextExpiry')}</div>
+      <div><label class="f">${t('warnDays')}</label><input type="number" id="c-warn" min="1" step="1" inputmode="numeric" value="${st.warnDays}"></div>`)}
 
-    <h2>${t('workDays')}</h2>
-    <div class="card">
+    ${group('cal', IC.due, '#1d4ed8', t('gCal'), `${wdNames} · ${t('sumHol',{n:nHol})}`, `
+      <div class="sg-sub">${t('workDays')}</div>
       <div class="wd">${[1,2,3,4,5,6,0].map(d => `<label><input type="checkbox" data-wd="${d}" ${st.workDays.includes(d)?'checked':''}> ${L().weekdays[d]}</label>`).join('')}</div>
-      <div style="margin-top:14px"><label class="f">${t('warnDays')}</label><input type="number" id="c-warn" min="1" step="1" inputmode="numeric" value="${st.warnDays}"></div>
-    </div>
-
-    <h2>${t('holidays')}</h2>
-    <div class="card">
-      <details><summary>${t('officialHolidays',{y:new Date().getFullYear()})}</summary>
-        ${holidaysOfYear(new Date().getFullYear()).map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(holidayName(h))}</div></div>`).join('') || `<div class="muted small">${t('noHolidays')}</div>`}
+      <div class="sg-sub">${t('holidays')}</div>
+      <details><summary>${t('officialHolidays',{y})}</summary>
+        ${holidaysOfYear(y).map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(holidayName(h))}</div></div>`).join('') || `<div class="muted small">${t('noHolidays')}</div>`}
       </details>
-      <div class="small muted" style="margin:12px 0 4px">${t('ownHolidays')}</div>
-      ${hols.length ? hols.map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(h.name)}</div><button class="btn sm ghost" style="color:var(--bad)" data-hd="${h.date}">${t('del')}</button></div>`).join('') : `<div class="muted small">${t('noHolidays')}</div>`}
-      <div class="grid2" style="margin-top:12px"><input type="date" id="c-hdate"><input type="text" id="c-hname" placeholder="${t('holidayName')}"></div>
-      <button class="btn block ghost" id="c-addh" style="margin-top:8px">＋ ${t('addHoliday')}</button>
-    </div>
+      <div class="small muted">${t('ownHolidays')}</div>
+      <div>${hols.length ? hols.map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(h.name)}</div><button class="btn sm ghost" style="color:var(--bad)" data-hd="${h.date}">${t('del')}</button></div>`).join('') : `<div class="muted small">${t('noHolidays')}</div>`}</div>
+      <div class="grid2"><input type="date" id="c-hdate"><input type="text" id="c-hname" placeholder="${t('holidayName')}"></div>
+      <button class="btn block ghost" id="c-addh">＋ ${t('addHoliday')}</button>`)}
 
-    <h2>${t('backup')}</h2>
-    <div class="card stack">
-      <div class="small muted">${t('backupHint')}<br>${t('lastBackup',{d: S.lastBackup ? fmt(S.lastBackup.slice(0,10)) : t('never')})}</div>
+    ${group('look', IC.palette, '#be185d', t('gLook'), `${st.lang === 'en' ? 'English' : 'Español'} · ${st.logo ? t('logoYes') : t('logoNo')}`, `
+      <div class="grid2">
+        <div><label class="f">${t('language')}</label><select id="c-lang"><option value="es">Español</option><option value="en">English</option></select></div>
+        <div><label class="f">${t('color')}</label><input type="color" id="c-color" value="${st.color}" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></div>
+      </div>
+      <div><label class="f">${t('logo')}</label>
+        <div class="small muted">${t('logoHint')}</div>
+        ${st.logo ? `<img src="${st.logo}" alt="" style="max-height:48px;max-width:200px;margin:8px 0;display:block;background:#fff;padding:4px;border-radius:6px">` : ''}
+        <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="c-logo">${t('chooseLogo')}</button>
+        ${st.logo ? `<button class="btn sm ghost" style="color:var(--bad)" id="c-logo-x">${t('removeLogo')}</button>` : ''}</div>
+        <input type="file" id="c-logo-file" accept="image/png,image/jpeg" hidden></div>`)}
+
+    ${group('backup', IC.save, '#15803d', t('gBackup'), t('lastBackup',{d: S.lastBackup ? fmt(S.lastBackup.slice(0,10)) : t('never')}), `
+      <div class="small muted">${t('backupHint')}</div>
       <button class="btn block" id="c-exp">${t('exportBackup')}</button>
       <button class="btn block ghost" id="c-imp">${t('importBackup')}</button>
-      <input type="file" id="c-file" accept="application/json,.json" hidden>
-    </div>
+      <input type="file" id="c-file" accept="application/json,.json" hidden>`)}
 
-    <h2>${t('about')}</h2>
-    <div class="card stack">
+    ${group('about', IC.info, '#475569', t('gAbout'), `${t('version')} ${APP_VERSION}`, `
       <div class="row between"><span>${t('version')}</span><b>${APP_VERSION}</b></div>
       <details><summary>${t('releaseNotes')}</summary>
         ${RELEASES.map(r => `<div style="margin-top:8px"><b>${r.v}</b> <span class="muted small">${fmt(r.date)}</span><ul class="notes small">${r[S.settings.lang].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
       </details>
-      <button class="btn block ghost" id="c-upd">${t('checkUpdates')}</button>
-    </div>`;
+      <button class="btn block ghost" id="c-upd">${t('checkUpdates')}</button>`)}
+  `;
+  v.querySelectorAll('details.sg').forEach(d => d.addEventListener('toggle', () => {
+    if(d.open) openGroups.add(d.dataset.g); else openGroups.delete(d.dataset.g);
+  }));
 
   $('#c-lang').value = st.lang;
   // Solo se pueden llenar datos que quedaron vacíos (una vez)
