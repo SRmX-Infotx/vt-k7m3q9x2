@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>Control de Vacaciones</title>
 <style>
   /* ============ Base ============ */
@@ -229,8 +229,13 @@
    (localStorage) y se pueden respaldar/abrir como archivo .json.
    ===================================================================== */
 
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.8.1';
 const RELEASES = [
+  { v: '2.8.1', date: '2026-12-22',
+    es: ['Nuevo ícono de la app (calendario con sombrilla), diseñado para verse bien en los modos Oscuro, Teñido y Transparente del iPhone.',
+         'Se agregaron versiones del ícono monocromática y adaptable para otros sistemas.'],
+    en: ['New app icon (calendar with umbrella), designed to look good in iPhone Dark, Tinted and Clear modes.',
+         'Monochrome and maskable icon versions were added for other systems.'] },
   { v: '2.8.0', date: '2026-12-22',
     es: ['Ajustes agrupados en secciones plegables: Mi información, Vacaciones, Calendario laboral, Apariencia y PDF, Respaldo y Acerca de.',
          'Cada sección muestra un resumen de su contenido sin abrirla.'],

@@ -1,7 +1,7 @@
 // Service worker: red primero (siempre pide la versión más reciente al servidor),
 // caché solo si no hay conexión. Nunca guarda redirecciones ni páginas de inicio de sesión.
-const CACHE = 'vacaciones-v2.8.0';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-512.png',
+const CACHE = 'vacaciones-v2.8.1';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-512.png', './icon-maskable-512.png', './icon-mono-512.png',
                 './config.js', './pdf-form.js', './vendor/pdf-lib.min.js'];
 
 self.addEventListener('install', e => {

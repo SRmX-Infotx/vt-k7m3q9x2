@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f766e"/><circle cx="356" cy="150" r="58" fill="#fbbf24"/><path d="M96 392c60-40 260-40 320 0" stroke="#fff" stroke-width="28" fill="none" stroke-linecap="round"/><path d="M220 390V200" stroke="#fff" stroke-width="22" stroke-linecap="round"/><path d="M220 205c-30-40-90-45-120-20 45-5 85 5 120 20zM220 205c20-45 75-65 115-50-45 10-80 25-115 50zM220 205c-5-45 20-85 55-100-20 35-35 65-55 100z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#19b3a0"/><stop offset="1" stop-color="#0b5f59"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g id="glyph">
+    <!-- hoja de calendario -->
+    <rect x="200" y="250" width="624" height="590" rx="96" fill="#ffffff"/>
+    <path d="M200 346a96 96 0 0 1 96-96h432a96 96 0 0 1 96 96v54H200z" fill="#d6f5ef"/>
+    <rect x="330" y="186" width="56" height="140" rx="28" fill="#0b5f59"/>
+    <rect x="638" y="186" width="56" height="140" rx="28" fill="#0b5f59"/>
+    <!-- sombrilla -->
+    <path d="M300 640a212 212 0 0 1 424 0z" fill="#f97316"/>
+    <path d="M512 428c-58 60-84 132-84 212h168c0-80-26-152-84-212z" fill="#fdba74"/>
+    <rect x="497" y="630" width="30" height="150" rx="15" fill="#0b5f59"/>
+    <path d="M330 790c60-34 120-34 182 0s122 34 182 0" fill="none" stroke="#0b5f59" stroke-width="30" stroke-linecap="round"/>
+  </g>
+</svg>
